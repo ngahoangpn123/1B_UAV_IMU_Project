@@ -1,0 +1,8 @@
+# Circle: radius 2 m, 3 laps, 5 s per lap.
+name: circle
+seed: 3
+start: [0, 0, 1.5]
+segments:
+  - {type: hover,  duration: 2.0}
+  - {type: circle, radius: 2.0, period: 5.0, turns: 3}
+  - {type: hover,  duration: 2.0}

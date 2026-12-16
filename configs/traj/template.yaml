@@ -1,0 +1,18 @@
+# =====================================================================
+#  TEMPLATE: copy this file, rename it, then edit it.
+#  A trajectory file may contain ONLY the 5 keys below. Vehicle, noise and
+#  sampling-rate parameters are fixed in configs/common.yaml (any other key is rejected).
+#  Units: metres, seconds; angles in degrees; z is altitude (up).
+#  All 8 segment types are documented in src/data_generator/README.md
+# =====================================================================
+name: my_trajectory        # output files: data/baseline/my_trajectory_input.npz / _truth.npz
+seed: 100                  # random seed of the noise (new seed -> new noise, same trajectory)
+start: [0, 0, 1.0]         # initial position [x, y, z]
+start_yaw_deg: 0           # (optional) initial heading, 0 = nose along +x
+
+segments:                  # executed in order; each segment starts where the previous one ended
+  - {type: hover,  duration: 2.0}                    # start with >= 1 s of hover
+  - {type: goto,   to: [5, 0, 1.0], duration: 4.0}   # straight line to (5, 0, 1)
+  - {type: circle, radius: 2.0, period: 5.0, turns: 1}
+  - {type: goto,   to: [0, 0, 1.0], duration: 4.0}
+  - {type: hover,  duration: 2.0}

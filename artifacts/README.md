@@ -1,5 +1,7 @@
 # Artifacts
 
-Place run results, plots, demo images, experiment logs, and other evidence here.
+Static inspection figures made by `python3 -m src.data_generator.plot_signals --data data/baseline/<name>`.
 
-Do not use this folder as a replacement for source code or work logs. Each artifact should include a short description of how it was generated.
+- `line/`: example figures for `configs/traj/line.yaml`.
+
+For interactive inspection use the web viewer: `python3 -m src.viewer.server`.

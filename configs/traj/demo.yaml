@@ -1,0 +1,13 @@
+# Mixed trajectory using 7 segment types (gentle to aggressive), ~44 s.
+name: demo
+seed: 42
+start: [0, 0, 1.0]
+segments:
+  - {type: hover,     duration: 2.0}
+  - {type: goto,      to: [2, 0, 1.5], duration: 3.0}
+  - {type: circle,    radius: 2.0, period: 4.0, turns: 2}
+  - {type: figure8,   size: 4.0, period: 6.0}
+  - {type: yaw_spin,  rate_dps: 180, turns: 1}
+  - {type: random,    duration: 10, amplitude: [2, 2, 0.5], bandwidth_hz: 0.8, max_speed: 6, max_acc: 10}
+  - {type: waypoints, points: [[0, 0, 2], [3, 3, 2.5], [0, 3, 1.5], [0, 0, 1]], speed: 2.5}
+  - {type: hover,     duration: 2.0}

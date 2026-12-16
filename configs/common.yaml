@@ -1,0 +1,62 @@
+# =====================================================================
+#  COMMON PARAMETERS OF THE DATA GENERATOR: TEAMS MUST NOT EDIT THIS FILE
+#  To change anything: ask the repository maintainer -> edit -> bump `version`.
+#  Every generated dataset stores the full content of this file in its `meta`.
+# =====================================================================
+version: "1.0.0"
+
+# ---------------------------------------------------------------------
+# 1. Sampling
+# ---------------------------------------------------------------------
+sampling:
+  fs_hz: 2000                 # sampling rate [Hz]; gyroscope and accelerometer share one time base
+
+# ---------------------------------------------------------------------
+# 2. Vehicle: X-configuration quadrotor, ~250 mm class, 4 motors, 2-blade propellers
+# ---------------------------------------------------------------------
+drone:
+  mass_kg: 0.8                # total mass
+  gravity_m_s2: 9.81          # gravitational acceleration
+  arm_m: 0.12                 # distance from centre of mass to each motor
+  inertia_kg_m2: [4.0e-3, 4.0e-3, 7.0e-3]   # principal moments of inertia about x, y, z
+  hover_rotor_hz: 150         # rotor speed at hover [rev/s] (= 9000 RPM) = fundamental vibration frequency
+  thrust_to_weight: 2.5       # maximum total thrust / weight
+  idle_thrust_frac: 0.05      # minimum thrust per motor (motors never stop in flight)
+  motor_time_const_s: 0.02    # first-order motor time constant (~20 ms to change speed)
+  torque_to_thrust_m: 0.015   # propeller drag torque / thrust (produces yaw moment)
+  drag_N_per_m_s: 0.10        # linear aerodynamic drag coefficient
+  motor_spin: [1, -1, 1, -1]  # spin direction of motors 1..4 (+1 = counter-clockwise seen from above)
+                              # motor order: 1 front-left, 2 front-right, 3 rear-right, 4 rear-left
+
+# ---------------------------------------------------------------------
+# 3. Flight controller (autopilot that makes the vehicle track the trajectory)
+# ---------------------------------------------------------------------
+controller:
+  kp_position: [4.0, 4.0, 6.0]   # position gain [1/s²]
+  kd_velocity: [3.6, 3.6, 4.5]   # velocity gain [1/s]
+  k_attitude: [9.0, 9.0, 5.0]    # attitude error -> body-rate command [1/s]
+  k_rate: [28.0, 28.0, 15.0]     # body-rate error -> angular acceleration [1/s]
+
+# Limits: trajectories exceeding them are rejected before simulation
+limits:
+  tilt_max_deg: 60            # maximum tilt angle
+  thrust_margin: 0.85         # use at most 85 % of the maximum total thrust
+
+# ---------------------------------------------------------------------
+# 4. NOISE 1: motor vibration (rotor harmonics)
+#    vib = Σ_motor Σ_k  harmonics[k] · amp · (ω_motor/ω_hover)² · sin(k · rotor_angle + phase)
+# ---------------------------------------------------------------------
+vibration:
+  harmonics: [1.0, 0.5, 0.25] # relative amplitude of harmonics k = 1, 2, 3 (150, 300, 450 Hz at hover)
+  gyro_amp: 0.12              # [rad/s] per motor, 1st harmonic, at hover speed
+  acc_amp: 1.5                # [m/s²]  per motor, 1st harmonic, at hover speed
+  gyro_axis_gain: [1.0, 1.0, 0.5]   # per-axis gain x, y, z
+  acc_axis_gain: [0.7, 0.7, 1.0]
+
+# ---------------------------------------------------------------------
+# 5. NOISE 2: sensor white noise (BMI270-class MEMS IMU)
+#    per-sample standard deviation σ = noise_density · sqrt(fs / 2)
+# ---------------------------------------------------------------------
+sensor_noise:
+  gyro_density: 1.4e-4        # [rad/s/√Hz]  ≈ 0.008 °/s/√Hz -> σ ≈ 0.0044 rad/s
+  acc_density: 1.6e-3         # [m/s²/√Hz]   ≈ 160 µg/√Hz    -> σ ≈ 0.05 m/s²
