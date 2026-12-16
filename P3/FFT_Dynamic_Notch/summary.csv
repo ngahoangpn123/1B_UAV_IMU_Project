@@ -1,0 +1,4 @@
+variant,M1_mean,M2_max,M3_mean,n_datasets,n_rows,n_valid,all_pass,custom_gate_pass
+B0,0.08331377900203236,0.0,0.0,5,5,5,False,False
+B1,0.20892152671365466,2.252540319307204,-9.13371644775047,5,5,5,True,True
+P3_FFT_Dynamic_Notch,0.1640399370026742,1.6780059262343805,-26.006569126470886,5,5,5,True,True

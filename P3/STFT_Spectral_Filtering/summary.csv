@@ -1,0 +1,4 @@
+variant,M1_mean,M2_max,M3_mean,n_datasets,n_rows,n_valid,all_pass,custom_gate_pass
+B0,0.08331377900400871,0.0,0.0,5,5,5,False,False
+B1,0.20892152671471717,2.252540319468734,-9.133716447746862,5,5,5,True,True
+P3_STFT_Spectral_Filtering,7.0269101930044,0.0,-10.565729416239536,5,5,5,True,True
