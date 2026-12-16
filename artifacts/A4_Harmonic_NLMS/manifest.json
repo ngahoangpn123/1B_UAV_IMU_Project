@@ -1,0 +1,30 @@
+{
+  "common_commit": "c470593",
+  "scorer_commit": "eb2f95ac519d74ca03e22f703700c58e01d751b3",
+  "interface_version": "0.2.4",
+  "seed": 5,
+  "method": "A4_Harmonic_NLMS",
+  "uses_rpm": true,
+  "datasets": {
+    "line_shake_s5": {
+      "line_shake_s5_input.npz": "b20460344c9fc03ad2173b8d78ecbc20114c5c404d6bfae6d8c040881f099baf",
+      "line_shake_s5_truth.npz": "b46ae54e60f8cc783527afa3b31de60e84f82ff03435ca2231d9f00d5482eeb9"
+    },
+    "line_yaw_s5": {
+      "line_yaw_s5_input.npz": "68f0a3e62f6c48d09d3f20c06c3ab5f33685dc2d5a98a6c67f55b04de3fb6ea9",
+      "line_yaw_s5_truth.npz": "b13ff91d5678dd62a1f359000260117688f19494ec28e6313299197c28d35d61"
+    },
+    "circle_climb_s5": {
+      "circle_climb_s5_input.npz": "e961da6b810497769df849e23d4061822f157b08fe9c93bad4f55ee97938e112",
+      "circle_climb_s5_truth.npz": "a5f07b090a0e13ef4c53f3cd0482d3580e2b19f7b7a7efa49896b24f746b2782"
+    },
+    "aggressive_figure8_s5": {
+      "aggressive_figure8_s5_input.npz": "1b17ba5a350376f88d5874dddcfd03dede490266f1580fb2e16195d11e72f8ae",
+      "aggressive_figure8_s5_truth.npz": "f8e8e6a5c8657831b268d365f36347415e5ca02969d07dfa410e6c2e5a6e9b8f"
+    },
+    "complex_maneuver_s5": {
+      "complex_maneuver_s5_input.npz": "3bc1c45902adece713ffb1dc3454d97f1413b209a435093c5c22a3e441c99a4d",
+      "complex_maneuver_s5_truth.npz": "e9dd1923c3edda3ff2965c903da96d21df1897b489b2d21423bfe350ab2c8e09"
+    }
+  }
+}

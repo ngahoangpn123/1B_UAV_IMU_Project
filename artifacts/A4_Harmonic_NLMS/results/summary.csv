@@ -1,0 +1,5 @@
+variant,M1_mean,M2_max,M3_mean,n_datasets,n_rows,n_valid,all_pass,custom_gate_pass
+B0,0.08331377900391802,0.0,0.0,5,5,5,False,False
+B1,0.2089215267145212,2.252540319481155,-9.133716447747204,5,5,5,True,True
+A4_Harmonic_NLMS,0.07079282929359573,0.0,-27.86619764517104,5,5,5,True,True
+A4_Harmonic_NLMS_degraded,0.07693121019900458,0.0,-24.83759187155663,5,5,5,True,False
