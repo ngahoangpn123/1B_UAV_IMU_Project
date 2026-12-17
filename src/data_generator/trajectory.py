@@ -177,7 +177,7 @@ def seg_from_csv(s, st, fs, ctx):
     if s.get("relative", True):
         xyz = xyz - xyz[0] + st["p"]
         if has_yaw:
-            yaw_k = yaw_k - yaw_k[0] + st["yaw"]
+            yaw_k = st["yaw"] + np.unwrap(yaw_k - yaw_k[0])
     else:
         gap = np.linalg.norm(xyz[0] - st["p"])
         dyaw = np.degrees(abs(np.angle(np.exp(1j * (yaw_k[0] - st["yaw"])))))
