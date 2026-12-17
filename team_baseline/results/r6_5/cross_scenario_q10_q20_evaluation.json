@@ -1,0 +1,371 @@
+{
+    "line": {
+        "sampling_frequency_hz": 2000.0,
+        "samples": 30001,
+        "evaluation_start_sample": 4000,
+        "evaluation_duration_s": 13.0005,
+        "source_decomposition_max_abs_error": 0.0,
+        "B0": {
+            "motion_distortion_rms": 0.0,
+            "residual_vibration_rms": 0.1819696328256688,
+            "noise_residual_rms": 0.004429289602483136,
+            "total_error_rms": 0.18202938118851852,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.20867803677865104,
+                    "noise_residual_rms": 0.004413019579858835,
+                    "total_error_rms": 0.20870165625832315
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.19706193799916155,
+                    "noise_residual_rms": 0.004446342986898126,
+                    "total_error_rms": 0.19713580676293663
+                },
+                "Z": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.1302263850774824,
+                    "noise_residual_rms": 0.004428443448734562,
+                    "total_error_rms": 0.13032720059367406
+                }
+            },
+            "vibration_ratio_vs_B0": 1.0,
+            "vibration_attenuation_db": 0.0
+        },
+        "B1": {
+            "motion_distortion_rms": 0.00170524147048739,
+            "residual_vibration_rms": 0.061526695715341584,
+            "noise_residual_rms": 0.0014675635574117848,
+            "total_error_rms": 0.061572191636130216,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 1.7124253116407003e-17,
+                    "residual_vibration_rms": 0.07062478331002159,
+                    "noise_residual_rms": 0.0014620588019109185,
+                    "total_error_rms": 0.07063347624448914
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.002953564866057624,
+                    "residual_vibration_rms": 0.06352591168720728,
+                    "noise_residual_rms": 0.0014826256685854932,
+                    "total_error_rms": 0.06362253411764295
+                },
+                "Z": {
+                    "motion_distortion_rms": 1.683410293328422e-18,
+                    "residual_vibration_rms": 0.048303223325843754,
+                    "noise_residual_rms": 0.0014578866800048719,
+                    "total_error_rms": 0.04833724790156736
+                }
+            },
+            "vibration_ratio_vs_B0": 0.3381151830662076,
+            "vibration_attenuation_db": -9.41870653595229
+        },
+        "Q10": {
+            "motion_distortion_rms": 0.0006320111888916617,
+            "residual_vibration_rms": 0.001744910347496541,
+            "noise_residual_rms": 0.003859420747086905,
+            "total_error_rms": 0.004283071397424424,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 6.52266869366758e-18,
+                    "residual_vibration_rms": 0.001479622799433853,
+                    "noise_residual_rms": 0.0038414985959151163,
+                    "total_error_rms": 0.00411848763156012
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.001094675490112369,
+                    "residual_vibration_rms": 0.0020668656819037446,
+                    "noise_residual_rms": 0.0038794120017918853,
+                    "total_error_rms": 0.004529057526507899
+                },
+                "Z": {
+                    "motion_distortion_rms": 6.478591749815128e-19,
+                    "residual_vibration_rms": 0.0016349064152928118,
+                    "noise_residual_rms": 0.003857257648520487,
+                    "total_error_rms": 0.004190441425026019
+                }
+            },
+            "reproducibility_max_abs_error": 0.0,
+            "decomposition_max_abs_error": 4.9960036108132044e-15,
+            "vibration_ratio_vs_B0": 0.009589019444624623,
+            "vibration_attenuation_db": -40.364516014170235
+        },
+        "Q20": {
+            "motion_distortion_rms": 0.0003165882884050182,
+            "residual_vibration_rms": 0.005525027389575516,
+            "noise_residual_rms": 0.0041109958340142475,
+            "total_error_rms": 0.006894085685493858,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 3.383876698845789e-18,
+                    "residual_vibration_rms": 0.004803885622610387,
+                    "noise_residual_rms": 0.004090805817194905,
+                    "total_error_rms": 0.006304672640942667
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.0005483470005987604,
+                    "residual_vibration_rms": 0.006541280515641327,
+                    "noise_residual_rms": 0.004128721929136885,
+                    "total_error_rms": 0.007753050665053016
+                },
+                "Z": {
+                    "motion_distortion_rms": 3.401920986864283e-19,
+                    "residual_vibration_rms": 0.005070711499114033,
+                    "noise_residual_rms": 0.004113371274236745,
+                    "total_error_rms": 0.00653655571325327
+                }
+            },
+            "reproducibility_max_abs_error": 0.0,
+            "decomposition_max_abs_error": 6.106226635438361e-15,
+            "vibration_ratio_vs_B0": 0.030362359388110775,
+            "vibration_attenuation_db": -30.353289669085942
+        }
+    },
+    "circle": {
+        "sampling_frequency_hz": 2000.0,
+        "samples": 43001,
+        "evaluation_start_sample": 4000,
+        "evaluation_duration_s": 19.5005,
+        "source_decomposition_max_abs_error": 0.0,
+        "B0": {
+            "motion_distortion_rms": 0.0,
+            "residual_vibration_rms": 0.1842517534926863,
+            "noise_residual_rms": 0.00441631897197685,
+            "total_error_rms": 0.18430749274551614,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.21371454389360572,
+                    "noise_residual_rms": 0.004421933176816053,
+                    "total_error_rms": 0.21380205376782213
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.21482799044262635,
+                    "noise_residual_rms": 0.004421378380440465,
+                    "total_error_rms": 0.2148515928929447
+                },
+                "Z": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.10010571535192107,
+                    "noise_residual_rms": 0.0044056259468406005,
+                    "total_error_rms": 0.10017599753654115
+                }
+            },
+            "vibration_ratio_vs_B0": 1.0,
+            "vibration_attenuation_db": 0.0
+        },
+        "B1": {
+            "motion_distortion_rms": 0.0008749864779380957,
+            "residual_vibration_rms": 0.06447899040869162,
+            "noise_residual_rms": 0.0014643821098829992,
+            "total_error_rms": 0.06450297022458541,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.0010843670814639462,
+                    "residual_vibration_rms": 0.07528782357661504,
+                    "noise_residual_rms": 0.001463834171286703,
+                    "total_error_rms": 0.07531682205839069
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.001022891367320735,
+                    "residual_vibration_rms": 0.07515890072515484,
+                    "noise_residual_rms": 0.001452645869796691,
+                    "total_error_rms": 0.07517802374978402
+                },
+                "Z": {
+                    "motion_distortion_rms": 0.0002732129078605578,
+                    "residual_vibration_rms": 0.03399270326489566,
+                    "noise_residual_rms": 0.0014765684498769913,
+                    "total_error_rms": 0.03402264780235183
+                }
+            },
+            "vibration_ratio_vs_B0": 0.3499504845214461,
+            "vibration_attenuation_db": -9.119868017016481
+        },
+        "Q10": {
+            "motion_distortion_rms": 0.00031872635082168455,
+            "residual_vibration_rms": 0.00012134451733141406,
+            "noise_residual_rms": 0.003840651233193657,
+            "total_error_rms": 0.0038563861260754516,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.00039521149535698077,
+                    "residual_vibration_rms": 0.00015205961180081583,
+                    "noise_residual_rms": 0.0038449177017167427,
+                    "total_error_rms": 0.0038689983291694836
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.00037242855944378064,
+                    "residual_vibration_rms": 0.00012496699788086733,
+                    "noise_residual_rms": 0.003850370971278351,
+                    "total_error_rms": 0.003871115410425983
+                },
+                "Z": {
+                    "motion_distortion_rms": 9.931919337495696e-05,
+                    "residual_vibration_rms": 7.37197365622669e-05,
+                    "noise_residual_rms": 0.003826624744557288,
+                    "total_error_rms": 0.003828897918227634
+                }
+            },
+            "reproducibility_max_abs_error": 0.0,
+            "decomposition_max_abs_error": 5.329070518200751e-15,
+            "vibration_ratio_vs_B0": 0.0006585799865195352,
+            "vibration_attenuation_db": -63.627829422564034
+        },
+        "Q20": {
+            "motion_distortion_rms": 0.00015964471692582818,
+            "residual_vibration_rms": 0.0008850788618692442,
+            "noise_residual_rms": 0.004096076841225035,
+            "total_error_rms": 0.004193595844825535,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.00019795315396080827,
+                    "residual_vibration_rms": 0.0011371818611546265,
+                    "noise_residual_rms": 0.004102212573846799,
+                    "total_error_rms": 0.004260816728728286
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.00018654513181147743,
+                    "residual_vibration_rms": 0.0009051879524101602,
+                    "noise_residual_rms": 0.00410312727616286,
+                    "total_error_rms": 0.004206437933754563
+                },
+                "Z": {
+                    "motion_distortion_rms": 4.974705580625336e-05,
+                    "residual_vibration_rms": 0.0004873868695971116,
+                    "noise_residual_rms": 0.004082858682619538,
+                    "total_error_rms": 0.004112184218012833
+                }
+            },
+            "reproducibility_max_abs_error": 0.0,
+            "decomposition_max_abs_error": 6.772360450213455e-15,
+            "vibration_ratio_vs_B0": 0.004803638744769811,
+            "vibration_attenuation_db": -46.368593218772894
+        }
+    },
+    "csv_path": {
+        "sampling_frequency_hz": 2000.0,
+        "samples": 32001,
+        "evaluation_start_sample": 4000,
+        "evaluation_duration_s": 14.0005,
+        "source_decomposition_max_abs_error": 0.0,
+        "B0": {
+            "motion_distortion_rms": 0.0,
+            "residual_vibration_rms": 0.15387946327036323,
+            "noise_residual_rms": 0.004436694516649461,
+            "total_error_rms": 0.15395115473708684,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.1960317012219807,
+                    "noise_residual_rms": 0.00443374072584389,
+                    "total_error_rms": 0.19609356107946996
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.1495978558581666,
+                    "noise_residual_rms": 0.004447236033456543,
+                    "total_error_rms": 0.14966033714935525
+                },
+                "Z": {
+                    "motion_distortion_rms": 0.0,
+                    "residual_vibration_rms": 0.10113714099073844,
+                    "noise_residual_rms": 0.004429086761503006,
+                    "total_error_rms": 0.10125202675581789
+                }
+            },
+            "vibration_ratio_vs_B0": 1.0,
+            "vibration_attenuation_db": 0.0
+        },
+        "B1": {
+            "motion_distortion_rms": 0.0011407785205935653,
+            "residual_vibration_rms": 0.05401473893102918,
+            "noise_residual_rms": 0.0014767436819024156,
+            "total_error_rms": 0.05404950704001288,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.0014831392220791956,
+                    "residual_vibration_rms": 0.06971703010194537,
+                    "noise_residual_rms": 0.0014869159392625413,
+                    "total_error_rms": 0.06975359816261005
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.0009081067817428909,
+                    "residual_vibration_rms": 0.05157805084826094,
+                    "noise_residual_rms": 0.0014669342534218428,
+                    "total_error_rms": 0.05160147233557018
+                },
+                "Z": {
+                    "motion_distortion_rms": 0.0009379589650010379,
+                    "residual_vibration_rms": 0.03510009187766276,
+                    "noise_residual_rms": 0.0014763131753868502,
+                    "total_error_rms": 0.03515353794393552
+                }
+            },
+            "vibration_ratio_vs_B0": 0.3510198033127158,
+            "vibration_attenuation_db": -9.09336762926887
+        },
+        "Q10": {
+            "motion_distortion_rms": 0.0004224329225212724,
+            "residual_vibration_rms": 0.001343017550089742,
+            "noise_residual_rms": 0.003866446152169682,
+            "total_error_rms": 0.004117136766669589,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.0005497105974997354,
+                    "residual_vibration_rms": 0.0015280199118554738,
+                    "noise_residual_rms": 0.0038617122079232457,
+                    "total_error_rms": 0.0041979113155623925
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.0003362201147695415,
+                    "residual_vibration_rms": 0.0015875300522186994,
+                    "noise_residual_rms": 0.0038743268361900183,
+                    "total_error_rms": 0.004203910342749768
+                },
+                "Z": {
+                    "motion_distortion_rms": 0.00034658767362736703,
+                    "residual_vibration_rms": 0.0007456486450217956,
+                    "noise_residual_rms": 0.0038632871925909965,
+                    "total_error_rms": 0.003944252005536956
+                }
+            },
+            "reproducibility_max_abs_error": 0.0,
+            "decomposition_max_abs_error": 6.328271240363392e-15,
+            "vibration_ratio_vs_B0": 0.008727724424994168,
+            "vibration_attenuation_db": -41.181979498150945
+        },
+        "Q20": {
+            "motion_distortion_rms": 0.0002115976318300249,
+            "residual_vibration_rms": 0.004133659015342139,
+            "noise_residual_rms": 0.004110781977708252,
+            "total_error_rms": 0.005837424289321692,
+            "per_axis": {
+                "X": {
+                    "motion_distortion_rms": 0.0002753661567697788,
+                    "residual_vibration_rms": 0.004435152528826181,
+                    "noise_residual_rms": 0.004104184129882065,
+                    "total_error_rms": 0.006066243238353734
+                },
+                "Y": {
+                    "motion_distortion_rms": 0.00016840111802108695,
+                    "residual_vibration_rms": 0.004987762516645783,
+                    "noise_residual_rms": 0.004123799000691564,
+                    "total_error_rms": 0.006473000540909361
+                },
+                "Z": {
+                    "motion_distortion_rms": 0.0001735949784507428,
+                    "residual_vibration_rms": 0.0025909569060383955,
+                    "noise_residual_rms": 0.00410433183778704,
+                    "total_error_rms": 0.004850517907523209
+                }
+            },
+            "reproducibility_max_abs_error": 0.0,
+            "decomposition_max_abs_error": 9.547918011776346e-15,
+            "vibration_ratio_vs_B0": 0.026862967464861637,
+            "vibration_attenuation_db": -31.416920278297805
+        }
+    }
+}

@@ -1,0 +1,43 @@
+{
+    "sampling_frequency_hz": 2000.0,
+    "samples": 40001,
+    "evaluation_start_seconds": 2.0,
+    "methods": {
+        "B0": {
+            "motion_distortion_rms": 0.0,
+            "residual_vibration_rms": 0.20484154444280014,
+            "noise_residual_rms": 0.0044539784525885005,
+            "total_error_rms": 0.20487835159194012
+        },
+        "B1": {
+            "motion_distortion_rms": 0.0,
+            "residual_vibration_rms": 0.07478801050152976,
+            "noise_residual_rms": 0.001472849718762517,
+            "total_error_rms": 0.07479855846826564
+        },
+        "Q10": {
+            "motion_distortion_rms": 0.0,
+            "residual_vibration_rms": 1.5132746093096583e-13,
+            "noise_residual_rms": 0.003886524558141065,
+            "total_error_rms": 0.003886524558140764
+        },
+        "Q20": {
+            "motion_distortion_rms": 0.0,
+            "residual_vibration_rms": 1.7043561360745567e-13,
+            "noise_residual_rms": 0.004136071360213859,
+            "total_error_rms": 0.004136071360213504
+        }
+    },
+    "checks": {
+        "Q10": {
+            "reproducibility_max_abs_error": 0.0,
+            "decomposition_max_abs_error": 1.3244613739082922e-15
+        },
+        "Q20": {
+            "reproducibility_max_abs_error": 0.0,
+            "decomposition_max_abs_error": 2.3698491086188156e-15
+        }
+    },
+    "source_decomposition_max_abs_error": 0.0,
+    "true_gyro_rms": 0.0
+}

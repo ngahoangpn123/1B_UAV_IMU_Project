@@ -1,0 +1,20 @@
+{
+    "B0": {
+        "motion_distortion_rms": 0.0,
+        "residual_vibration_rms": 0.20484154444280014,
+        "noise_residual_rms": 0.0044539784525885005,
+        "total_error_rms": 0.20487835159194012
+    },
+    "B1": {
+        "motion_distortion_rms": 0.0,
+        "residual_vibration_rms": 0.07478801050152976,
+        "noise_residual_rms": 0.001472849718762517,
+        "total_error_rms": 0.07479855846826564
+    },
+    "A1": {
+        "motion_distortion_rms": 0.0,
+        "residual_vibration_rms": 1.7043561360745567e-13,
+        "noise_residual_rms": 0.004136071360213859,
+        "total_error_rms": 0.004136071360213504
+    }
+}
