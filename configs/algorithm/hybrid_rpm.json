@@ -1,0 +1,11 @@
+{
+  "method": "Hybrid",
+  "interface_version": "0.2.4",
+  "q": 30,
+  "h": 3,
+  "lpf_order": 2,
+  "lpf_hz": 110,
+  "common_commit": "c47059396fa5ee0e4bf9a5efe253c481f34eb195",
+  "scorer_commit": "594a81c991d2c98b3048a2bc98f2747d5c3a8308",
+  "status": "common_metrics_reproduced_and_validated"
+}
