@@ -353,7 +353,10 @@ python -m src.viewer.server --port 9000
 │   │   │   ├── hybrid.py          # Hybrid: B3 + Butterworth LPF @ 110 Hz
 │   │   │   ├── README.md          # B3 usage & API
 │   │   │   └── README_HYBRID.md   # Hybrid details
-│   │   └── analysis/              # Welch PSD, STFT tracking, overlap metrics
+│   │   ├── analysis/              # Welch PSD, STFT tracking, overlap metrics
+│   │   └── experiments/           # (Empty, legacy)
+│   │
+│   ├── evaluator/                 # Evaluator stub (README only)
 │   │
 │   └── viewer/
 │       └── server.py              # HTTP server + REST API + static Plotly UI
@@ -364,7 +367,22 @@ python -m src.viewer.server --port 9000
 │   │   ├── test_dynamic_notch.py
 │   │   └── test_cascade_notch.py
 │   ├── analysis/                  # Analysis scripts (Welch, STFT, overlap, RPM)
+│   │   ├── r2_1_welch.py
+│   │   ├── r2_3_rpm_report.py
+│   │   ├── r2_4_rpm_tracking.py
+│   │   ├── r2_4_2_stft_tracking.py
+│   │   ├── r2_4_3_tracking_metrics.py
+│   │   ├── r2_5_motion_vibration_overlap.py
+│   │   ├── r2_5b_stft_1024.py
+│   │   ├── r2_5c_stft_512.py
+│   │   ├── r2_5e_rpm_variation.py
+│   │   ├── r2_5f_1024.py
+│   │   ├── r2_5f_512.py
+│   │   └── r2_5g_mask_comparison.py
 │   ├── experiments/               # One-off evaluation runs (A1 sweeps, etc.)
+│   │   ├── run_a1_*.py
+│   │   ├── evaluate_a1_*.py
+│   │   └── evaluate_demo_q_sweep.py
 │   └── prepare_web_data.py        # Build demo data for website
 │
 ├── tools/
@@ -373,32 +391,52 @@ python -m src.viewer.server --port 9000
 ├── data/
 │   ├── baseline/                  # Generated *_input.npz / *_truth.npz
 │   ├── tests/                     # Versioned test fixtures (t11_test/)
+│   │   └── README.md
 │   └── advanced/                  # Advanced generator outputs
+│       ├── advanced_dataset_cross_test.zip  # 73 MB
+│       ├── advanced_web_data.json           # 10 MB
+│       └── README.md
 │
 ├── artifacts/
 │   ├── experiments/               # Evaluation outputs (metrics, plots)
+│   ├── figures/                   # Generated figures from plot_signals.py
 │   └── rpm_b3/                    # B3/Hybrid COMMON comparison artifacts
+│       ├── README.md
+│       ├── Team1B_Common_Hybrid_Validation.csv
+│       └── Team1B_Self_Stress_Validation.csv
+│
+├── assets/                        # Static website assets (for GitHub Pages)
+│   ├── css/
+│   ├── data/
+│   ├── figures/
+│   └── js/
 │
 ├── docs/
 │   ├── interface.md               # Data format & API spec (0.2.4)
-│   ├── data-model.md              # Physics model, noise equations, params
+│   ├── data-model.md              # Physics model, noise equations, vehicle parameters
 │   ├── algorithm.md               # Algorithm design doc (RPM Dynamic Notch)
 │   ├── data_generator.md          # Generator scenarios, profiles, file layout
 │   ├── usage.md                   # Usage instructions (draft)
 │   └── ALGORITHM_Hybrid_Report_Completed.md  # Hybrid validation report
 │
-├── experiment/
-│   └── README.md                  # Experiment instructions
+├── experiment/                    # Experiment scripts & notebooks
+│   ├── README.md
+│   ├── evaluate.py
+│   ├── generate_stress.py
+│   ├── stress_trajectory.yaml
+│   └── Team1B_RPM_COMMON_Q10_Q20_Q30.ipynb
 │
-├── tests/
-│   └── test_rpm_hybrid.py         # Official hybrid validation tests
+├── logs/                          # Meeting & work logs
+│   ├── meetings/
+│   └── work/
 │
-├── web/                           # Static website assets (for GitHub Pages)
-│   ├── assets/
-│   ├── docs/
-│   └── ...
+├── reports/                       # Generated reports
+│   └── 1B-UAV-IMU-Data-Generation.pdf
 │
-└── slides/                        # Presentation materials
+├── slides/                        # Presentation materials (README only)
+│
+└── tests/
+    └── test_rpm_hybrid.py         # Official hybrid validation tests
 ```
 
 ---
