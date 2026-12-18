@@ -1,23 +1,39 @@
 project:
-  name: "DSP Challenge"
-  group_id: "TODO"
-  topic: "TODO"
-  interface_version: "0.1.0"
+  name: "UAV-IMU Vibration Suppression"
+  group_id: "1B"
+  topic: "RPM-guided Dynamic Harmonic Notch Filter"
+  interface_version: "0.2.4"
 
 runtime:
-  language: "TODO"
-  entrypoint: "TODO"
-  command: "TODO"
-  max_runtime_seconds: null
+  language: "python"
+  entrypoint: "src.algorithm.rpm_b3.hybrid"
+  command: "python -m src.algorithm.rpm_b3.hybrid --data {data_dir} --out {out_dir} --config configs/algorithm/hybrid_rpm.json --method {method}"
+  max_runtime_seconds: 300
 
 data:
-  sampling_rate_hz: null
-  units: "TODO"
-  baseline_generator_command: "TODO"
-  advanced_generator_command: "TODO"
+  sampling_rate_hz: 2000
+  units:
+    t: "s"
+    gyro: "rad/s"
+    acc: "m/s^2"
+    motor_speed: "rad/s"
+  baseline_generator_command: "python -m src.data_generator.generate --config configs/traj/{trajectory}.yaml --out data/baseline/{trajectory}"
+  advanced_generator_command: "python -m src.data_generator.generate --config configs/advanced/suite.yaml --out data/advanced"
 
 evaluation:
-  command: "TODO"
-  primary_metric: "TODO"
-  higher_is_better: null
-
+  command: "python -m unittest discover -s tests -p test_rpm_hybrid.py"
+  primary_metric: "M1"  # RMS error (lower is better)
+  higher_is_better: false
+  metrics:
+    - name: "M0"
+      description: "Bias (mean error after edge trim)"
+      unit: "deg/s (gyro), m/s^2 (acc)"
+    - name: "M1"
+      description: "RMS error after LPF80 and bias removal"
+      unit: "deg/s (gyro), m/s^2 (acc)"
+    - name: "M2"
+      description: "Delay via cross-correlation (max 20 ms)"
+      unit: "ms"
+    - name: "M3"
+      description: "Vibration attenuation in 100-1000 Hz band"
+      unit: "dB"
