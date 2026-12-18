@@ -1,0 +1,10 @@
+name: team1b_robustness_reference
+seed: 81234
+start: [0, 0, 1.5]
+segments:
+  - {type: hover, duration: 1.5}
+  - {type: goto, to: [2.5, 1.0, 1.8], duration: 2.5}
+  - {type: circle, radius: 1.2, period: 3.6, turns: 2}
+  - {type: yaw_spin, rate_dps: 180, turns: 1}
+  - {type: random, duration: 5, amplitude: [1.0, 1.1, 0.25], bandwidth_hz: 0.9, max_speed: 4, max_acc: 7}
+  - {type: hover, duration: 1.5}
