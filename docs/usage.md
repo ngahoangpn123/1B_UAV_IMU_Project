@@ -75,17 +75,23 @@ python -m src.algorithm.rpm_b3.core \
 python -m src.data_generator.tests.test_physics
 python -m src.data_generator.tests.test_trajectory_validation
 python -m unittest discover -s tests -p test_rpm_hybrid.py
+python -m unittest discover -s tests -p test_local_evaluator.py
 ```
 
-### Official metrics (`M0–M3`, Interface `0.2.4`)
+### Local validation & official scoring (`M0–M3`, Interface `0.2.4`)
 
-Run Team-01's shared evaluator (`dkvippro2k5/uav-imu`) against each submission folder and its matching dataset directory:
+See `src/evaluator/README.md` for cloning the pinned Team-01 scorer (`594a81c991d2c98b3048a2bc98f2747d5c3a8308`):
 
 ```bash
-python -m src.evaluator.score \
-  --submission <path-to-repo>/submissions/1B-hybrid \
-  --data <path-to-repo>/data/baseline \
-  --out results/hybrid_scores.csv
+# Validate input/submission file contract
+python -m src.evaluator.validator --data data/baseline --submission submissions/1B-hybrid
+
+# Run official Team-01 scorer via local adapter
+python -m src.evaluator.evaluator \
+  --data data/baseline \
+  --submission submissions/1B-hybrid \
+  --scorer-root ../official-uav-scorer \
+  --out reports/hybrid_scores.csv
 ```
 
 ### Static project website

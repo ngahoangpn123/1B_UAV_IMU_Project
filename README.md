@@ -15,7 +15,7 @@ This project develops and evaluates **causal, real-time algorithms** that remove
 | **Data Generator** | 6-DOF rigid-body flight simulator (RK4, 2000 Hz) with cascaded controller. Produces synthetic IMU data with motor vibration harmonics and sensor white noise. |
 | **Algorithm Suite** | RPM-guided dynamic harmonic notch filters (B3, Hybrid) + baselines (B0, B1). All strictly causal — no look-ahead. |
 | **Evaluator** | Computes metrics M0 (bias), M1 (RMS error), M2 (delay), M3 (vibration attenuation) per competition interface 0.2.4. |
-| **Web Viewer** | Local HTTP server with Plotly.js charts for interactive dataset exploration (no internet required). |
+| **Static Website** | Browser-based project walkthrough (`index.html` + `assets/`) presenting the data model, filter design, and results. |
 
 ---
 
@@ -34,12 +34,11 @@ python -m src.algorithm.rpm_b3.hybrid \
   --out submissions/1B-hybrid \
   --config configs/algorithm/hybrid_rpm.json
 
-# 4. Run official evaluation (requires evaluator from Team-01)
-python -m unittest discover -s tests -p test_rpm_hybrid.py
+# 4. Run validation & unit tests
+python -m unittest discover -s tests -p "test_*.py"
 
-# 5. Explore data in browser
-python -m src.viewer.server
-# Open http://localhost:8050
+# 5. Open static project website
+# Open index.html in a modern browser (or deploy via GitHub Pages)
 ```
 
 ---
@@ -257,47 +256,29 @@ python -m src.algorithm.rpm_b3.hybrid \
 # Run hybrid validation tests (causality, cascade equivalence, config validation)
 python -m unittest discover -s tests -p test_rpm_hybrid.py
 
-# Expected: 3 tests passed
-# - test_exact_cascade_and_output
-# - test_prefix_causality
-# - test_case_layout_and_config
+# Run local evaluator & validator tests
+python -m unittest discover -s tests -p test_local_evaluator.py
 ```
 
-### Manual Evaluation (with Team-01 evaluator)
+### Local Validation & Official Scoring (`src/evaluator/`)
 
 ```bash
 # 1. Generate submissions for each method
 python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B-hybrid --config configs/algorithm/hybrid_rpm.json
 python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B-hybrid-degraded --config configs/algorithm/hybrid_rpm.json --method Hybrid_degraded
 
-# 2. Run official scorer (pinned commit) on each submission directory
-# See Team-01 evaluator documentation for exact command
+# 2. Validate file contract locally
+python -m src.evaluator.validator --data data/baseline --submission submissions/1B-hybrid
+
+# 3. Run Team-01 official scorer via local adapter (see src/evaluator/README.md)
+python -m src.evaluator.evaluator --data data/baseline --submission submissions/1B-hybrid --scorer-root ../official-uav-scorer --out reports/hybrid_scores.csv
 ```
 
 ---
 
-## 🌐 Web Viewer (Local Data Explorer)
+## 🌐 Static Project Website
 
-```bash
-# Start on LAN (accessible from other devices)
-python -m src.viewer.server
-
-# Start on localhost only
-python -m src.viewer.server --host 127.0.0.1
-
-# Custom port
-python -m src.viewer.server --port 9000
-```
-
-**Features:**
-- Load local `*_input.npz` / `*_truth.npz` from `data/baseline/` or upload via browser
-- Time-domain plots (meas/true/vib/noise per axis)
-- Welch PSD with configurable nperseg
-- Spectrogram with motor RPM overlay
-- Flight path & attitude (from truth)
-- Motor RPM traces & statistics
-- Metrics panel (M0–M3 per axis)
-- Min-max downsampling preserves vibration envelope
+Open `index.html` in a modern browser (or serve via GitHub Pages). Website assets live under `assets/` (`css/`, `js/`, `data/`, `figures/`).
 
 ---
 
@@ -306,11 +287,9 @@ python -m src.viewer.server --port 9000
 ```
 .
 ├── README.md                      # This file
-├── requirements.txt               # numpy, scipy, pyyaml, matplotlib, plotly
-├── CLAUDE.md                      # Guidance for Claude Code
+├── requirements.txt               # numpy, scipy, pandas, pyyaml, matplotlib, pytest
 ├── AI_USAGE.md                    # AI usage declaration
-├── GROUP_INFO.md                  # Team info (fill in)
-├── TEST_AUDIT.md                  # Test inventory & classification
+├── GROUP_INFO.md                  # Team 1B member info & task allocation
 ├── index.html                     # Static website entry (GitHub Pages)
 │
 ├── configs/
@@ -356,10 +335,10 @@ python -m src.viewer.server --port 9000
 │   │   ├── analysis/              # Welch PSD, STFT tracking, overlap metrics
 │   │   └── experiments/           # (Empty, legacy)
 │   │
-│   ├── evaluator/                 # Evaluator stub (README only)
-│   │
-│   └── viewer/
-│       └── server.py              # HTTP server + REST API + static Plotly UI
+│   └── evaluator/                 # Interface validator & Team-01 scorer CLI adapter
+│       ├── validator.py
+│       ├── evaluator.py
+│       └── README.md
 │
 ├── scripts/
 │   ├── filter_tests/              # Algorithm validation (run on algo changes)
@@ -389,21 +368,17 @@ python -m src.viewer.server --port 9000
 │   └── build_demo_data.py         # Generates synthetic demo data for website
 │
 ├── data/
-│   ├── baseline/                  # Generated *_input.npz / *_truth.npz
-│   ├── tests/                     # Versioned test fixtures (t11_test/)
-│   │   └── README.md
-│   └── advanced/                  # Advanced generator outputs
-│       ├── advanced_dataset_cross_test.zip  # 73 MB
-│       ├── advanced_web_data.json           # 10 MB
-│       └── README.md
+│   ├── baseline/                  # Local generated *_input.npz / *_truth.npz (not committed)
+│   ├── advanced/                  # Local advanced generator outputs (not committed)
+│   ├── tests/                     # Test data folder
+│   └── advanced_web_data.json     # Prebuilt JSON data for static website
 │
 ├── artifacts/
-│   ├── experiments/               # Evaluation outputs (metrics, plots)
-│   ├── figures/                   # Generated figures from plot_signals.py
-│   └── rpm_b3/                    # B3/Hybrid COMMON comparison artifacts
-│       ├── README.md
-│       ├── Team1B_Common_Hybrid_Validation.csv
-│       └── Team1B_Self_Stress_Validation.csv
+│   ├── Team1B_Common_Hybrid_Validation.csv
+│   ├── Team1B_Self_Stress_Validation.csv
+│   ├── advanced19/                # 19-case advanced dataset evaluation CSVs & figures
+│   ├── experiments/               # Experiment artifacts
+│   └── figures/                   # Generated diagnostic figures
 │
 ├── assets/                        # Static website assets (for GitHub Pages)
 │   ├── css/
@@ -416,7 +391,7 @@ python -m src.viewer.server --port 9000
 │   ├── data-model.md              # Physics model, noise equations, vehicle parameters
 │   ├── algorithm.md               # Algorithm design doc (RPM Dynamic Notch)
 │   ├── data_generator.md          # Generator scenarios, profiles, file layout
-│   ├── usage.md                   # Usage instructions (draft)
+│   ├── usage.md                   # Usage instructions
 │   └── ALGORITHM_Hybrid_Report_Completed.md  # Hybrid validation report
 │
 ├── experiment/                    # Experiment scripts & notebooks
@@ -436,7 +411,8 @@ python -m src.viewer.server --port 9000
 ├── slides/                        # Presentation materials (README only)
 │
 └── tests/
-    └── test_rpm_hybrid.py         # Official hybrid validation tests
+    ├── test_rpm_hybrid.py         # Official hybrid validation tests
+    └── test_local_evaluator.py    # Local validator & scorer adapter tests
 ```
 
 ---
@@ -484,11 +460,8 @@ python scripts/filter_tests/test_cascade_notch.py
 ```bash
 pytest src/data_generator/tests/
 pytest scripts/filter_tests/
-pytest tests/test_rpm_hybrid.py
+pytest tests/
 ```
-
-### Test Fixtures
-- `data/tests/t11_test/` — **Versioned test fixture** (5 scenarios × input/truth). Do not move or flatten.
 
 ---
 
@@ -504,13 +477,13 @@ pytest tests/test_rpm_hybrid.py
 | `src/data_generator/README.md` | Trajectory writing guide (8 segment types) |
 | `src/algorithm/rpm_b3/README.md` | B3 usage & API |
 | `src/algorithm/rpm_b3/README_HYBRID.md` | Hybrid method details |
-| `TEST_AUDIT.md` | Test inventory with execution commands |
+| `src/evaluator/README.md` | Validator and official Team-01 scorer adapter guide |
 
 ---
 
 ## 📝 License & Team
 
-Academic project. See `GROUP_INFO.md` for team details (fill in).
+Academic project. See `GROUP_INFO.md` for team details.
 `AI_USAGE.md` documents AI usage per course policy.
 
 ---

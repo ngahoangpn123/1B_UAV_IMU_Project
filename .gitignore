@@ -20,9 +20,8 @@ tmp/
 temp/
 *.tmp
 
-
-# Generated datasets: reproducible from configs/traj/*.yaml + seed (10-20 MB each)
-data/**/*.npz
+# Generated test datasets: do not commit
+data/tests/**/*.npz
 
 # Streamlit secrets (never commit)
 .streamlit/secrets.toml
