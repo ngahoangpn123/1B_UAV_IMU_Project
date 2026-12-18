@@ -88,9 +88,6 @@ python -m src.evaluator.score \
   --out results/hybrid_scores.csv
 ```
 
-### Local web viewer
+### Static project website
 
-```bash
-python -m src.viewer.server
-# Open http://localhost:8050
-```
+Open `index.html` in a modern browser (or serve via GitHub Pages).

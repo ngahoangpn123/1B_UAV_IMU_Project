@@ -1,5 +1,6 @@
 numpy>=1.24
 scipy>=1.10
+pandas>=2.0
 pyyaml>=6.0
 matplotlib>=3.6
-plotly>=5.20      # only provides plotly.min.js for the web viewer (works offline)
+pytest>=7.0
