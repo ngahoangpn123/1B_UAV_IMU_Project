@@ -412,7 +412,7 @@ python -m src.viewer.server --port 9000
 │   └── js/
 │
 ├── docs/
-│   ├── interface.md               # Data format & API spec (0.2.4)
+│   ├── interface.md               # Data format & API spec 
 │   ├── data-model.md              # Physics model, noise equations, vehicle parameters
 │   ├── algorithm.md               # Algorithm design doc (RPM Dynamic Notch)
 │   ├── data_generator.md          # Generator scenarios, profiles, file layout
@@ -496,7 +496,7 @@ pytest tests/test_rpm_hybrid.py
 
 | Document | Purpose |
 |----------|---------|
-| `docs/interface.md` | Complete data format & API specification (0.2.4) |
+| `docs/interface.md` | Complete data format & API specification |
 | `docs/data-model.md` | Physics model, noise equations, vehicle parameters |
 | `docs/algorithm.md` | Algorithm design doc (RPM Dynamic Notch) |
 | `docs/data_generator.md` | Generator scenarios, profiles, file layout |
