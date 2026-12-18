@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+    content="Website học thuật giới thiệu bài toán khử rung động cảm biến UAV-IMU bằng bộ lọc RPM Dynamic Notch.">
+  <meta name="theme-color" content="#f5f8fc">
+  <title>UAV–IMU | Vibration Suppression</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <link rel="stylesheet" href="./assets/css/styles.css">
+  <script defer src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script defer src="./assets/data/manifest.js"></script>
+  <script defer src="./assets/data/checks.js"></script>
+  <script defer src="./assets/data/demo_data.js"></script>
+  <script defer src="./assets/data/baseline_reference.js"></script>
+  <script defer src="./assets/data/experiment_results.js"></script>
+  <script defer src="./assets/data/sensitivity.js"></script>
+  <script defer src="./assets/data/cross_test.js"></script>
+  <script defer src="./assets/js/app.js"></script>
+</head>
+
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#overview" aria-label="UAV IMU homepage" data-tab-link="overview">
+        <span class="brand-mark">IMU</span>
+        <span class="brand-copy"><strong>UAV–IMU</strong><small>VIBRATION SUPPRESSION</small></span>
+      </a>
+      <div class="header-meta"><span class="status-dot"></span><span>Interface <b>0.2.4</b></span><span
+          class="meta-divider"></span><span>UAV-IMU-COMMON <b>1.0.0</b></span></div>
+      <div class="identity-mini">TEAM <span>1B · HYBRID RPM</span></div>
+    </div>
+    <nav class="tab-nav" aria-label="Điều hướng chính" role="tablist">
+      <button class="tab-button active" role="tab" aria-selected="true" data-tab="overview">Tổng quan</button>
+      <button class="tab-button" role="tab" aria-selected="false" data-tab="baseline">Baseline & Interface</button>
+      <button class="tab-button" role="tab" aria-selected="false" data-tab="generator">Data Generator</button>
+      <button class="tab-button" role="tab" aria-selected="false" data-tab="algorithm">Algorithm</button>
+      <button class="tab-button" role="tab" aria-selected="false" data-tab="results">Demo & Kết quả</button>
+      <button class="tab-button" role="tab" aria-selected="false" data-tab="crosstest">Test chéo</button>
+      <button class="tab-button" role="tab" aria-selected="false" data-tab="docs">Tài liệu</button>
+    </nav>
+  </header>
+
+  <main class="main-shell">
+    <div class="global-notice"><span class="notice-icon">!</span><span><strong>Thông báo minh bạch (Simulation):</strong>
+        Dữ liệu và kết quả hiển thị được sinh trực tiếp từ bộ mô phỏng 6-DoF RK4 (<span class="mono">src.data_generator</span>)
+        và thuật toán nhân quả <span class="mono">Hybrid RPM Dynamic Notch (Q=30, H=3, LPF 110 Hz)</span> theo đặc tả
+        Interface 0.2.4; đây là dữ liệu mô phỏng tái lập, không phải phép đo từ phần cứng UAV thật.</span></div>
+
+    <!-- OVERVIEW -->
+    <section class="tab-panel active" id="panel-overview" role="tabpanel">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> DIGITAL SIGNAL PROCESSING · UAV SYSTEMS</div>
+          <h1>Khử rung động<br><span>cảm biến UAV–IMU</span></h1>
+          <p class="hero-lead">Nghiên cứu bộ lọc <strong>RPM-Guided Dynamic Notch</strong> nhằm triệt các thành phần
+            rung động cơ khí trên Gyroscope và Accelerometer, đồng thời bảo toàn chuyển động thực với độ trễ thấp.</p>
+          <div class="hero-tags"><span>6-axis IMU</span><span>4 motors</span><span>Causal filtering</span><span>2 kHz
+              sample rate</span></div>
+          <div class="hero-actions"><button class="button button-primary" data-go-tab="generator">Khám phá Data
+              Generator <span>→</span></button><button class="button button-quiet" data-go-tab="algorithm">Xem nguyên lý
+              thuật toán</button></div>
+        </div>
+        <div class="hero-visual">
+          <div class="visual-orbit orbit-a"></div>
+          <div class="visual-orbit orbit-b"></div>
+          <div class="drone-figure">
+            <div class="rotor rotor-1"><i></i></div>
+            <div class="rotor rotor-2"><i></i></div>
+            <div class="rotor rotor-3"><i></i></div>
+            <div class="rotor rotor-4"><i></i></div>
+            <div class="drone-body"><span>IMU</span><i></i></div>
+            <div class="drone-arm arm-a"></div>
+            <div class="drone-arm arm-b"></div>
+          </div>
+          <div class="visual-label label-top"><span class="pulse"></span> MOTOR TELEMETRY <b>4× RPM</b></div>
+          <div class="visual-label label-bottom">GYRO + ACC <b>6 AXES</b></div>
+          <div class="visual-coord">FLU COORDINATE FRAME</div>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">PROBLEM STATEMENT</div>
+          <h2>Tại sao cần khử rung IMU?</h2>
+        </div>
+        <p>Rung động cơ khí có thể che lấp chuyển động thực và làm suy giảm chất lượng tín hiệu đầu vào của hệ thống
+          điều khiển bay.</p>
+      </div>
+      <div class="three-card-grid">
+        <article class="info-card">
+          <div class="card-icon icon-blue">D</div>
+          <h3>Ảnh hưởng đến PID</h3>
+          <p>Nhiễu tần số cao có thể bị khuếch đại tại nhánh đạo hàm <span class="mono">D-term</span>, làm tín hiệu điều
+            khiển dao động và tăng tải cho động cơ.</p>
+          <div class="card-foot">CONTROL LOOP</div>
+        </article>
+        <article class="info-card">
+          <div class="card-icon icon-violet">EKF</div>
+          <h3>Ảnh hưởng đến ước lượng</h3>
+          <p>Rung động trong Gyroscope và Accelerometer có thể làm giảm chất lượng ước lượng tư thế, vận tốc và trạng
+            thái của EKF/INS.</p>
+          <div class="card-foot">STATE ESTIMATION</div>
+        </article>
+        <article class="info-card">
+          <div class="card-icon icon-amber">τ</div>
+          <h3>Đánh đổi độ trễ</h3>
+          <p>Lọc mạnh giúp giảm rung nhưng tăng trễ pha. Mục tiêu là giữ chuyển động hữu ích trong dải <span
+              class="mono">0–80 Hz</span>.</p>
+          <div class="card-foot">LOW-LATENCY DSP</div>
+        </article>
+      </div>
+
+      <div class="section-heading compact-heading">
+        <div>
+          <div class="eyebrow">SYSTEM PIPELINE</div>
+          <h2>Sơ đồ xử lý tổng thể</h2>
+        </div><span class="muted-label">Causal · Client-side preview / Offline scoring</span>
+      </div>
+      <div class="panel pipeline-panel">
+        <svg class="pipeline-svg" viewBox="0 0 1080 210" role="img"
+          aria-label="Pipeline từ dữ liệu đầu vào qua RPM Dynamic Notch đến bộ chấm điểm">
+          <defs>
+            <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L6,3 L0,6" fill="none" stroke="#8394aa" stroke-width="1.2" />
+            </marker>
+            <linearGradient id="filterFill" x1="0" x2="1">
+              <stop offset="0" stop-color="#e9f3ff" />
+              <stop offset="1" stop-color="#edf0ff" />
+            </linearGradient>
+          </defs>
+          <rect x="12" y="46" width="190" height="112" rx="13" fill="#f7f9fc" stroke="#d9e2ed" /><text x="107" y="76"
+            text-anchor="middle" class="svg-kicker">INPUT</text><text x="107" y="103" text-anchor="middle"
+            class="svg-title">Sensor data</text><text x="107" y="128" text-anchor="middle"
+            class="svg-code">&lt;name&gt;_input.npz</text>
+          <path d="M202 102 H270" stroke="#8394aa" stroke-width="2" marker-end="url(#arrowHead)" />
+          <rect x="280" y="35" width="250" height="134" rx="15" fill="url(#filterFill)" stroke="#9ebde4" /><text x="405"
+            y="66" text-anchor="middle" class="svg-kicker">CORE ALGORITHM</text><text x="405" y="96"
+            text-anchor="middle" class="svg-title">RPM Dynamic Notch</text><text x="405" y="121" text-anchor="middle"
+            class="svg-sub">Causal Biquad · DF2T</text><text x="405" y="145" text-anchor="middle"
+            class="svg-code">gyro_filt · acc_filt</text>
+          <path d="M530 102 H600" stroke="#8394aa" stroke-width="2" marker-end="url(#arrowHead)" />
+          <rect x="610" y="46" width="190" height="112" rx="13" fill="#f7f9fc" stroke="#d9e2ed" /><text x="705" y="76"
+            text-anchor="middle" class="svg-kicker">OUTPUT</text><text x="705" y="103" text-anchor="middle"
+            class="svg-title">Submission</text><text x="705" y="128" text-anchor="middle"
+            class="svg-code">submissions/&lt;team&gt;/</text>
+          <path d="M800 102 H862" stroke="#8394aa" stroke-width="2" marker-end="url(#arrowHead)" />
+          <rect x="872" y="46" width="195" height="112" rx="13" fill="#f3faf7" stroke="#b9ddcf" /><text x="969" y="76"
+            text-anchor="middle" class="svg-kicker">OFFLINE EVALUATION</text><text x="969" y="103" text-anchor="middle"
+            class="svg-title">Scorer</text><text x="969" y="128" text-anchor="middle" class="svg-code">score.py +
+            truth.npz</text>
+          <text x="405" y="195" text-anchor="middle" class="svg-note">motor_speed → instantaneous harmonic frequency
+            guidance</text>
+        </svg>
+        <div class="pipeline-legend"><span><i class="legend-dot dot-input"></i> Input chỉ đọc từ
+            *_input.npz</span><span><i class="legend-dot dot-algo"></i> Thuật toán nhân quả</span><span><i
+              class="legend-dot dot-truth"></i> Ground Truth chỉ dùng để chấm điểm</span></div>
+      </div>
+
+      <div class="identity-grid">
+        <div class="panel identity-panel">
+          <div class="eyebrow">PROJECT INFORMATION</div>
+          <h3>Thông tin đồ án</h3>
+          <div class="identity-row"><span>Nhóm / Team</span><b>Team 1B · UAV-IMU Vibration Suppression</b></div>
+          <div class="identity-row"><span>Thành viên</span><b>Phan Đăng Đức Quang (202414662) · Hoàng Thị Phương Nga (202414648) · Chu Nhật Quang (202414663) · Phạm Minh Đức (202512829)</b></div>
+          <div class="identity-row"><span>Thuật toán chính</span><b>Hybrid RPM Dynamic Notch (Q=30, H=3) + 2nd-order LPF 110 Hz</b></div>
+          <div class="identity-row"><span>Repository</span><b>github.com/ngahoangpn123/1B_UAV_IMU_Project</b></div>
+        </div>
+        <div class="panel target-panel">
+          <div class="eyebrow">DESIGN TARGET</div>
+          <h3>Mục tiêu kỹ thuật</h3>
+          <div class="target-stat"><strong>≤ 3.0 <small>ms</small></strong><span>Gyro delay gate M2</span></div>
+          <div class="target-stat"><strong>≤ B1</strong><span>Residual vibration M3</span></div>
+          <div class="target-stat"><strong>0–80 <small>Hz</small></strong><span>Dải chuyển động cần bảo toàn</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BASELINE -->
+    <section class="tab-panel" id="panel-baseline" role="tabpanel" hidden>
+      <div class="page-title-row">
+        <div>
+          <div class="eyebrow">REFERENCE & DATA CONTRACT</div>
+          <h1>Baseline & Interface dữ liệu</h1>
+          <p class="page-lead">Chuẩn hóa đầu vào, đầu ra và quy tắc đánh giá để các phương pháp lọc có thể so sánh trên
+            cùng dữ liệu.</p>
+        </div><span class="version-chip">Interface 0.2.4</span>
+      </div>
+      <div class="callout callout-info"><strong>Lưu ý phiên bản nguồn:</strong> Tệp shared evaluation kit ghi Interface
+        0.2.3 ở phần đầu, đồng thời đề xuất các quy tắc M2 và RPM cho 0.2.4 ở mục 8. Website này trình bày theo phiên
+        bản mục tiêu 0.2.4: M2 không xác định trên hover thuần và yêu cầu báo cáo Degraded RPM khi sử dụng RPM.</div>
+      <div class="baseline-cards">
+        <article class="metric-card">
+          <div class="metric-top"><span class="metric-code">B0</span><span class="pill pill-neutral">Reference</span>
+          </div>
+          <h3>Unfiltered Pass-Through</h3>
+          <p>Không áp dụng bộ lọc.</p>
+          <div class="metric-equation">y[n] = x[n]</div>
+        </article>
+        <article class="metric-card featured">
+          <div class="metric-top"><span class="metric-code">B1</span><span class="pill pill-blue">Official
+              baseline</span></div>
+          <h3>Causal Butterworth LPF</h3>
+          <p>Butterworth thông thấp bậc 2, dạng SOS và triển khai nhân quả bằng <span class="mono">sosfilt</span>; trạng
+            thái khởi tạo <span class="mono">sosfilt_zi(sos) × x[0]</span>.</p>
+          <div class="metric-equation">Gyro 100 Hz · Accel 50 Hz</div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-top"><span class="metric-code">COMMON</span><span class="pill pill-neutral">1.0.0</span>
+          </div>
+          <h3>Shared data format</h3>
+          <p>Tần số lấy mẫu đọc từ metadata, không mặc định cứng trong scorer.</p>
+          <div class="metric-equation">meta["fs"]</div>
+        </article>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">REFERENCE SCORES · GYRO</div>
+          <h2>Kết quả tham chiếu B0 và B1</h2>
+        </div><span class="muted-label">Nguồn: shared evaluation kit, mục 6</span>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table" id="baseline-table">
+          <thead>
+            <tr>
+              <th>Dataset</th>
+              <th>M1 B0 (°/s)</th>
+              <th>M1 B1 (°/s)</th>
+              <th>M2 B1 (ms)</th>
+              <th>M3 B1 (dB)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="table-note">B0 có M3 = 0 dB trên các tập theo tài liệu nguồn. Với <span class="mono">hover</span>, M2
+        được bỏ qua (n/a) theo quy tắc 0.2.4 vì RMS chuyển động gyro dưới ngưỡng đo độ trễ.</p>
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">SCORING METRICS</div>
+          <h2>Ý nghĩa các chỉ số M0–M3</h2>
+        </div>
+      </div>
+      <div class="metric-definition-grid">
+        <article class="definition-card"><span class="metric-code">M0</span>
+          <h3>Bias</h3>
+          <p>Độ lệch trung bình của sai số theo từng trục sau khi cắt 0.5 s ở hai đầu; không áp dụng LP80.</p>
+          <div class="math-line">\(M_0 = \operatorname{mean}(e)\)</div><span class="good-direction">Mục tiêu: gần
+            0</span>
+        </article>
+        <article class="definition-card"><span class="metric-code">M1</span>
+          <h3>Motion accuracy</h3>
+          <p>Sai số sau LP80 trên toàn bản ghi, cắt 0.5 s hai đầu, trừ mean rồi tính RMS gộp 3 trục.</p>
+          <div class="math-line">\(e = y_{filt} - y_{true}\)</div><span class="good-direction">Càng thấp càng tốt</span>
+        </article>
+        <article class="definition-card"><span class="metric-code">M2</span>
+          <h3>Delay</h3>
+          <p>Độ dịch thời gian τ trong khoảng 0–20 ms làm RMS giữa LP80(filtered) và LP80(true) nhỏ nhất; nghiệm được
+            tinh chỉnh bằng parabolic fit.</p>
+          <div class="math-line">\(M_2 = \arg\min_{\tau} RMS(\cdot)\)</div><span class="good-direction">Càng thấp càng
+            tốt</span>
+        </article>
+        <article class="definition-card"><span class="metric-code">M3</span>
+          <h3>Residual vibration</h3>
+          <p>Tỷ số công suất tín hiệu sau lọc / tín hiệu đo trong dải 100 Hz đến min(1000, 0.9·fs/2), gộp 3 trục.</p>
+          <div class="math-line">\(M_3 = 10\log_{10}(P_f/P_m)\)</div><span class="good-direction">Càng âm càng
+            tốt</span>
+        </article>
+      </div>
+      <div class="callout callout-info"><strong>LP80:</strong> Butterworth bậc 4, cutoff 80 Hz, zero-phase; chỉ dùng
+        trong scoring để tách chuyển động thật khỏi rung, không phải bộ lọc nhân quả mà thuật toán phải chạy. Độ trễ
+        gyro lý thuyết của B1 tại 2 kHz theo tài liệu tham chiếu là khoảng 2.23 ms.</div>
+      <div class="two-column-grid">
+        <div class="panel content-panel">
+          <div class="eyebrow">GATE CONDITION · GYRO</div>
+          <h3>Điều kiện được xếp hạng</h3>
+          <div class="gate-equation">\(M_2 \leq 3.0\,ms\quad\land\quad M_3 \leq M_3(B1)\)</div>
+          <p>Điều kiện được xét trên từng tập COMMON. Nếu chuyển động thật quá nhỏ, M2 = n/a và tập đó chỉ kiểm tra M3.
+          </p>
+          <div class="threshold-list"><span>Gyro motion RMS ≥ 0.5 °/s</span><span>Accel motion RMS ≥ 0.02 m/s²</span>
+          </div>
+        </div>
+        <div class="panel content-panel">
+          <div class="eyebrow">CAUSALITY & RPM</div>
+          <h3>Ràng buộc thực thi</h3>
+          <ul class="clean-list">
+            <li>Đầu ra tại mẫu n chỉ dùng dữ liệu đến mẫu n.</li>
+            <li>Chỉ đọc <span class="mono">*_input.npz</span>; không đọc truth khi lọc.</li>
+            <li>Đọc <span class="mono">fs</span> từ <span class="mono">meta</span>.</li>
+            <li>Nếu dùng <span class="mono">motor_speed</span>, khai báo <span class="mono">uses_rpm=true</span>.</li>
+          </ul>
+          <div class="formula-box">\(rpm_d[n]=rpm[n-d]\,(1+0.01w[n])\)<small>d = round(0.002 · fs), w ~ N(0,1),
+              numpy.default_rng(0), one noise sample / motor / timestep</small></div>
+        </div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">DATA CONTRACT</div>
+          <h2>Cấu trúc dữ liệu</h2>
+        </div><span class="muted-label">Đơn vị và shape theo Interface</span>
+      </div>
+      <div class="two-column-grid schema-grid">
+        <div class="panel">
+          <div class="schema-header">
+            <h3>Input file</h3><span class="file-chip">&lt;name&gt;_input.npz</span>
+          </div>
+          <table class="mini-table">
+            <tbody>
+              <tr>
+                <td><code>t</code></td>
+                <td><code>(N,)</code></td>
+                <td>s</td>
+                <td>Timestamp</td>
+              </tr>
+              <tr>
+                <td><code>gyro_meas</code></td>
+                <td><code>(N, 3)</code></td>
+                <td>rad/s</td>
+                <td>Gyroscope đo được</td>
+              </tr>
+              <tr>
+                <td><code>acc_meas</code></td>
+                <td><code>(N, 3)</code></td>
+                <td>m/s²</td>
+                <td>Accelerometer đo được</td>
+              </tr>
+              <tr>
+                <td><code>motor_speed</code></td>
+                <td><code>(N, 4)</code></td>
+                <td>rad/s</td>
+                <td>Tốc độ 4 động cơ</td>
+              </tr>
+              <tr>
+                <td><code>meta</code></td>
+                <td>JSON string</td>
+                <td>—</td>
+                <td>fs, frame, phiên bản...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="schema-header">
+            <h3>Output & truth</h3><span class="file-chip">submission / *_truth.npz</span>
+          </div>
+          <table class="mini-table">
+            <tbody>
+              <tr>
+                <td><code>gyro_filt</code></td>
+                <td><code>(N, 3)</code></td>
+                <td>rad/s</td>
+                <td>Gyroscope sau lọc</td>
+              </tr>
+              <tr>
+                <td><code>acc_filt</code></td>
+                <td><code>(N, 3)</code></td>
+                <td>m/s²</td>
+                <td>Accelerometer sau lọc</td>
+              </tr>
+              <tr>
+                <td><code>meta</code></td>
+                <td>JSON string</td>
+                <td>—</td>
+                <td>team, method_name, uses_rpm, interface_version</td>
+              </tr>
+              <tr>
+                <td><code>p</code></td>
+                <td><code>(N, 3)</code></td>
+                <td>m</td>
+                <td>Quỹ đạo mô phỏng</td>
+              </tr>
+              <tr>
+                <td><code>p_ref</code></td>
+                <td><code>(N, 3)</code></td>
+                <td>m</td>
+                <td>Quỹ đạo tham chiếu</td>
+              </tr>
+              <tr>
+                <td><code>yaw_ref</code></td>
+                <td><code>(N,)</code></td>
+                <td>rad</td>
+                <td>Yaw tham chiếu</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="small-note">Trường output cần đồng bộ số mẫu và timestamp với dữ liệu đo. Ground Truth chỉ dùng ở
+            bước kiểm định/chấm điểm.</p>
+        </div>
+      </div>
+      <div class="callout callout-warning"><strong>Coordinate frame:</strong> các bộ dữ liệu minh họa trên website dùng
+        hệ FLU. Khi nạp dữ liệu thật, cần xác nhận đúng hệ trục, đơn vị và chiều dương trước khi so sánh.</div>
+    </section>
+
+    <!-- GENERATOR -->
+    <section class="tab-panel" id="panel-generator" role="tabpanel" hidden>
+      <div class="page-title-row">
+        <div>
+          <div class="eyebrow">SYNTHETIC DATA PIPELINE</div>
+          <h1>Data Generator</h1>
+          <p class="page-lead">Khám phá quỹ đạo, thành phần tín hiệu và ảnh hưởng của các profile rung động trên dữ liệu
+            mô phỏng.</p>
+        </div><span class="version-chip">1B-advanced-motor-v1.0</span>
+      </div>
+      <div class="callout callout-info"><strong>SOURCE DATA (6-DoF RK4, 2000 Hz):</strong> Toàn bộ quỹ đạo,
+        telemetry động cơ và thành phần rung/nhiễu dưới đây được xuất trực tiếp từ <span class="mono">src.data_generator</span>
+        (tập <span class="mono">baseline</span> và <span class="mono">advanced</span>) và đã chạy qua thuật toán
+        <span class="mono">Hybrid / Hybrid_degraded</span>.</div>
+      <div class="two-column-grid generator-principles">
+        <div class="panel content-panel">
+          <div class="eyebrow">GENERATOR ARCHITECTURE</div>
+          <h3>Từ quỹ đạo đến tín hiệu IMU sạch</h3>
+          <p>Pipeline 6-DoF đầy đủ theo chuỗi: quỹ đạo tham chiếu C2 → bộ điều khiển PID tầng → mô hình động
+            lực học quadrotor 6-DoF → tích phân RK4 tại 2000 Hz → trạng thái chuyển động và tín hiệu IMU sạch.</p>
+          <div class="mini-flow"><span>Trajectory</span><i>→</i><span>Controller</span><i>→</i><span>6-DoF /
+              RK4</span><i>→</i><span>IMU truth</span></div>
+          <p class="small-note">Mỗi bộ dữ liệu đều kèm kiểm tra tính khả thi (tilt ≤ 60°, thrust ≤ 85%) và tính toàn vẹn
+            cộng tính (&lt; 1e-10).</p>
+        </div>
+        <div class="panel content-panel">
+          <div class="eyebrow">VIBRATION & SENSOR NOISE</div>
+          <h3>Mô hình thành phần rung</h3>
+          <p>Rung động động cơ được mô tả bằng 3 bậc hài của pha quay từng motor; bản <span class="mono">advanced</span>
+            bổ sung cộng hưởng khung, nhiễu băng rộng, trễ/dropout telemetry và mất cân bằng động cơ.</p>
+          <div class="formula-box">\(v_m(t)=\sum_{k=1}^{3}
+            A_{k,m}\sin(k\phi_m(t)+\varphi_{k,m})\)<small>\(\dot{\phi}_m(t)=\omega_m(t)\)</small></div>
+          <p class="small-note">Quan hệ tổng hợp: <span class="mono">meas = true + vib + noise</span> (sai số cộng tính
+            &lt; 1e-10 trên file NPZ gốc).</p>
+        </div>
+      </div>
+      <div class="summary-grid" id="generator-summary"></div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">FLIGHT SCENARIOS</div>
+          <h2>Kịch bản bay</h2>
+        </div><span class="muted-label">Group được đọc từ manifest.json</span>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table scenario-table">
+          <thead>
+            <tr>
+              <th>Scenario</th>
+              <th>Group</th>
+              <th>Seed</th>
+              <th>Motion</th>
+              <th>Initial hover</th>
+            </tr>
+          </thead>
+          <tbody id="scenario-table-body"></tbody>
+        </table>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">PROFILE CONFIGURATION</div>
+          <h2>Cấu hình profile rung động</h2>
+        </div><span class="muted-label">Giữ nguyên thông số theo phụ lục</span>
+      </div>
+      <div class="profile-grid" id="profile-cards"></div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">DATASET EXPLORER</div>
+          <h2>Danh sách datasets</h2>
+        </div><button class="button button-outline button-small" id="download-filtered-csv">↓ Tải CSV đang lọc</button>
+      </div>
+      <div class="panel explorer-panel">
+        <div class="filters-grid">
+          <label class="filter-field">Group<select id="filter-group">
+              <option value="all">Tất cả</option>
+            </select></label>
+          <label class="filter-field">Scenario<select id="filter-scenario">
+              <option value="all">Tất cả kịch bản</option>
+            </select></label>
+          <label class="filter-field">Profile / Level<select id="filter-profile" multiple size="3">
+            </select></label>
+          <label class="filter-field">Status<select id="filter-status">
+              <option value="all">Tất cả</option>
+            </select></label>
+          <label class="filter-field search-field">Tìm dataset<input id="filter-search" type="search"
+              placeholder="Nhập tên dataset..."></label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table compact-table">
+            <thead>
+              <tr>
+                <th>Dataset</th>
+                <th>Scenario</th>
+                <th>Group</th>
+                <th>Profile</th>
+                <th>Seed</th>
+                <th>Motor range</th>
+                <th>Gyro vib RMS</th>
+                <th>Accel vib RMS</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="dataset-table-body"></tbody>
+          </table>
+        </div>
+        <div class="table-bottom"><span id="dataset-count">15 datasets</span><span>Group được đọc từ mapping trong
+            manifest.json</span></div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">INTERACTIVE FLIGHT PREVIEW</div>
+          <h2>Quỹ đạo & telemetry</h2>
+        </div><label class="inline-control">Dataset<select id="selected-dataset"></select></label>
+      </div>
+      <div class="generator-layout">
+        <div class="panel chart-panel">
+          <div class="chart-heading">
+            <div>
+              <h3>Quỹ đạo</h3>
+              <p>p và p_ref · đơn vị mét · màu theo seg_id</p>
+            </div>
+            <div class="chart-controls"><label class="inline-control">Projection<select id="trajectory-projection">
+                  <option value="3d">3D</option>
+                  <option value="xy">X / Y</option>
+                  <option value="xz">X / Z</option>
+                </select></label><label class="switch-control"><input type="checkbox" id="show-pref" checked><span>Hiện
+                  p_ref</span></label></div>
+          </div>
+          <div id="trajectory-chart" class="plot chart-lg"></div>
+          <div class="chart-footer"><span class="legend-chip"><i class="legend-swatch swatch-blue"></i> p</span><span
+              class="legend-chip"><i class="legend-swatch swatch-dash"></i> p_ref</span><span class="muted-label">Bắt
+              đầu: 2.0 s hover</span></div>
+        </div>
+        <div class="panel chart-panel">
+          <div class="chart-heading">
+            <div>
+              <h3>Motor speed</h3>
+              <p>Telemetry 4 động cơ</p>
+            </div>
+            <div class="segmented-control"><button class="active" data-motor-unit="Hz">Hz</button><button
+                data-motor-unit="rad/s">rad/s</button></div>
+          </div>
+          <div id="motor-chart" class="plot chart-md"></div>
+          <div id="motor-stats" class="motor-stats"></div>
+        </div>
+      </div>
+      <div class="two-column-grid chart-row">
+        <div class="panel chart-panel">
+          <div class="chart-heading">
+            <div>
+              <h3>Gyroscope components</h3>
+              <p>meas = true + vib + noise</p>
+            </div><label class="inline-control">Axis<select id="gyro-axis">
+                <option value="0">X</option>
+                <option value="1">Y</option>
+                <option value="2">Z</option>
+              </select></label>
+          </div>
+          <div class="component-toggles" data-sensor="gyro"><label><input type="checkbox" value="true" checked>
+              true</label><label><input type="checkbox" value="vib" checked> vib</label><label><input type="checkbox"
+                value="noise"> noise</label><label><input type="checkbox" value="meas" checked> meas</label></div>
+          <div id="gyro-chart" class="plot chart-md"></div>
+        </div>
+        <div class="panel chart-panel">
+          <div class="chart-heading">
+            <div>
+              <h3>Accelerometer components</h3>
+              <p>meas = true + vib + noise</p>
+            </div><label class="inline-control">Axis<select id="acc-axis">
+                <option value="0">X</option>
+                <option value="1">Y</option>
+                <option value="2" selected>Z</option>
+              </select></label>
+          </div>
+          <div class="component-toggles" data-sensor="acc"><label><input type="checkbox" value="true" checked>
+              true</label><label><input type="checkbox" value="vib" checked> vib</label><label><input type="checkbox"
+                value="noise"> noise</label><label><input type="checkbox" value="meas" checked> meas</label></div>
+          <div id="acc-chart" class="plot chart-md"></div>
+        </div>
+      </div>
+      <div class="two-column-grid chart-row">
+        <div class="panel chart-panel">
+          <div class="chart-heading">
+            <div>
+              <h3>So sánh độ rung theo Scenario / Profile</h3>
+              <p>Gyro &amp; Accel RMS giữa các kịch bản</p>
+            </div><label class="inline-control">Scenario<select id="compare-scenario"></select></label>
+          </div>
+          <div id="profile-compare-chart" class="plot chart-md"></div>
+        </div>
+        <div class="panel content-panel">
+          <div class="eyebrow">CLIENT-SIDE VALIDATION</div>
+          <h3>Kiểm tra cấu trúc trước khi vẽ</h3>
+          <div id="validation-summary" class="validation-list"></div>
+          <p class="small-note">Kiểm tra giao diện giữ nguyên trường <span class="mono">status</span> gốc từ
+            <span class="mono">generator_checks.csv</span> (<span class="mono">SOURCE</span>) và không làm sai lệch số liệu NPZ.</p>
+        </div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">DOWNLOADS</div>
+          <h2>Tải dữ liệu</h2>
+        </div><span class="muted-label">Tên file giữ nguyên theo dataset</span>
+      </div>
+      <div class="download-grid" id="dataset-downloads"></div>
+      <div class="download-row"><a class="download-link" href="./assets/data/manifest.json" download>↓
+          manifest.json</a><a class="download-link" href="./assets/data/generator_checks.csv" download>↓
+          generator_checks.csv</a><a class="download-link" href="./assets/data/demo_scenarios.json" download>↓
+          demo_scenarios.json</a></div>
+    </section>
+
+    <!-- ALGORITHM -->
+    <section class="tab-panel" id="panel-algorithm" role="tabpanel" hidden>
+      <div class="page-title-row">
+        <div>
+          <div class="eyebrow">CAUSAL RPM-GUIDED FILTERING</div>
+          <h1>Algorithm</h1>
+          <p class="page-lead">Theo dõi các đỉnh hài theo tốc độ động cơ và đặt notch động tại các tần số mục tiêu, hạn
+            chế tác động lên chuyển động thực.</p>
+        </div><span class="version-chip">Biquad · DF2T</span>
+      </div>
+      <div class="callout callout-info"><strong>Cấu hình đóng băng (Frozen Hybrid Config):</strong>
+        <span class="mono">Q = 30</span>, <span class="mono">H = 3</span>, <span class="mono">LPF = 110 Hz (bậc 2)</span>
+        từ <span class="mono">configs/algorithm/hybrid_rpm.json</span>. Sandbox bên dưới nạp sẵn tham số chuẩn để chạy
+        minh họa tức thì và cho phép tinh chỉnh trực tiếp.</div>
+      <div class="two-column-grid algorithm-intro">
+        <div class="panel content-panel">
+          <div class="eyebrow">RPM-TO-FREQUENCY MAPPING</div>
+          <h3>Ánh xạ tần số hài</h3>
+          <p>Từ tốc độ góc của động cơ thứ m, vị trí notch được cập nhật theo thời gian:</p>
+          <div class="formula-large">\[f_{k,m}[n] = k\cdot\frac{\omega_m[n]}{2\pi}\]</div>
+          <p>Trong đó k là bậc hài, m là chỉ số động cơ. Tần số mục tiêu phải nằm dưới giới hạn Nyquist và cần được bảo
+            vệ khi RPM thay đổi nhanh.</p>
+        </div>
+        <div class="panel content-panel">
+          <div class="eyebrow">FILTER DESIGN</div>
+          <h3>Q và băng thông</h3>
+          <p>Q quyết định độ hẹp của notch quanh tần số trung tâm. Quan hệ gần đúng:</p>
+          <div class="formula-large">\[Q = \frac{f_0}{BW_{-3dB}}\]</div>
+          <p>Q lớn tạo notch hẹp hơn; Q nhỏ tạo notch rộng hơn nhưng có thể loại bỏ nhiều thành phần chuyển động lân
+            cận.</p>
+        </div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">BIQUAD REALIZATION</div>
+          <h2>Phương trình Biquad và DF2T</h2>
+        </div>
+      </div>
+      <div class="two-column-grid">
+        <div class="panel formula-panel">
+          <h3>Notch biquad coefficients</h3>
+          <div class="formula-large">\[\begin{aligned} \omega_0 &= 2\pi\frac{f_0}{f_s},\quad
+            \alpha=\frac{\sin\omega_0}{2Q}\\ b_0&=1,\quad b_1=-2\cos\omega_0,\quad b_2=1\\ a_0&=1+\alpha,\quad
+            a_1=-2\cos\omega_0,\\ a_2&=1-\alpha \end{aligned}\]</div>
+          <p class="small-note">Các hệ số sau đó được chuẩn hóa theo a₀. Đây là dạng notch biquad chuẩn dùng cho sandbox
+            minh họa.</p>
+        </div>
+        <div class="panel formula-panel">
+          <h3>Direct Form II Transposed</h3>
+          <div class="formula-large">\[\begin{aligned} y[n]&=b_0x[n]+s_1[n-1]\\ s_1[n]&=b_1x[n]-a_1y[n]+s_2[n-1]\\
+            s_2[n]&=b_2x[n]-a_2y[n] \end{aligned}\]</div>
+          <p class="small-note">Cấu trúc DF2T lưu hai trạng thái cho mỗi biquad. Khi notch thay đổi theo RPM, hệ số được
+            cập nhật theo từng mẫu.</p>
+        </div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">METHOD TRADE-OFF</div>
+          <h2>So sánh các hướng tiếp cận</h2>
+        </div>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table method-table">
+          <thead>
+            <tr>
+              <th>Tiêu chí</th>
+              <th>RPM Dynamic Notch</th>
+              <th>FFT Dynamic Notch</th>
+              <th>STFT Spectral Filtering</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Độ trễ</td>
+              <td><span class="pill pill-green">Thấp nếu cập nhật nhân quả</span></td>
+              <td>Phụ thuộc cửa sổ và cập nhật block</td>
+              <td>Thường cao hơn do window / overlap</td>
+            </tr>
+            <tr>
+              <td>Đỉnh hẹp biến thiên nhanh</td>
+              <td>Bám theo telemetry RPM</td>
+              <td>Cần đủ độ phân giải tần số</td>
+              <td>Cân bằng time-frequency theo cửa sổ</td>
+            </tr>
+            <tr>
+              <td>Cộng hưởng khung cố định</td>
+              <td>Không tự bám nếu không tỷ lệ RPM</td>
+              <td>Có thể phát hiện đỉnh phổ</td>
+              <td>Có thể xử lý theo vùng thời gian–tần số</td>
+            </tr>
+            <tr>
+              <td>Nhiễu băng rộng</td>
+              <td>Không phải mục tiêu chính</td>
+              <td>Không triệt hiệu quả nếu không có cấu trúc đỉnh</td>
+              <td>Có thể threshold nhưng dễ ảnh hưởng tín hiệu hữu ích</td>
+            </tr>
+            <tr>
+              <td>Điều kiện triển khai</td>
+              <td>Cần RPM đồng bộ / khai báo degraded run</td>
+              <td>Cần buffering và lựa chọn cửa sổ</td>
+              <td>Cần buffering, overlap-add và xử lý biên</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">LIVE SANDBOX</div>
+          <h2>Mô phỏng notch trực tiếp</h2>
+        </div><span class="muted-label">fs = 2000 Hz · Client-side only</span>
+      </div>
+      <div class="sandbox-layout">
+        <div class="panel sandbox-controls">
+          <div class="eyebrow">INPUT PARAMETERS</div>
+          <h3>Tham số mô phỏng</h3>
+          <label class="input-label">Quality factor Q<input id="sandbox-q" type="number" min="0.5" max="100" step="0.1"
+              value="30" placeholder="Nhập Q"></label>
+          <label class="input-label">Số bậc hài K<input id="sandbox-k" type="number" min="1" max="3" step="1"
+              value="3" placeholder="Nhập K (1–3)"></label>
+          <label class="input-label">Tốc độ góc động cơ ω (rad/s)<input id="sandbox-rpm" type="number" min="1" step="0.01"
+              value="942.48" placeholder="Nhập ω"></label>
+          <label class="switch-row"><span>Degraded RPM</span><input id="sandbox-degraded"
+              type="checkbox"><i></i></label>
+          <div class="sandbox-meta"><span>Sampling rate</span><b>2000 Hz</b><span>LPF Hybrid</span><b>110 Hz (order 2)</b><span>RPM delay khi degraded</span><b>2 ms +
+              1% noise</b></div>
+          <button class="button button-primary full-button" id="run-sandbox">Chạy mô phỏng <span>→</span></button>
+          <p class="small-note" id="sandbox-message">Đang nạp cấu hình Hybrid mặc định (Q=30, K=3, 150 Hz).</p>
+        </div>
+        <div class="sandbox-visuals">
+          <div class="panel chart-panel">
+            <div class="chart-heading">
+              <div>
+                <h3>Frequency response</h3>
+                <p>Đáp ứng biên độ minh họa của chuỗi notch</p>
+              </div>
+            </div>
+            <div id="sandbox-response" class="plot chart-md empty-plot">
+              <div class="empty-state">Chưa chạy mô phỏng</div>
+            </div>
+          </div>
+          <div class="two-column-grid sandbox-lower">
+            <div class="panel chart-panel">
+              <div class="chart-heading">
+                <div>
+                  <h3>Time domain</h3>
+                  <p>Input vs filtered</p>
+                </div>
+              </div>
+              <div id="sandbox-time" class="plot chart-sm empty-plot">
+                <div class="empty-state">Chưa có tín hiệu</div>
+              </div>
+            </div>
+            <div class="panel chart-panel">
+              <div class="chart-heading">
+                <div>
+                  <h3>Power spectrum</h3>
+                  <p>PSD preview</p>
+                </div>
+              </div>
+              <div id="sandbox-psd" class="plot chart-sm empty-plot">
+                <div class="empty-state">Chưa có phổ</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="callout callout-info"><strong>Ghi chú triển khai:</strong> Sandbox dùng một tín hiệu tổng hợp để minh
+        họa phương trình notch và DF2T. Cần thay bằng module thuật toán chính thức, cách ghép nhiều motor, chiến lược
+        khởi tạo trạng thái và quy tắc xử lý biên Nyquist sau khi nhóm chốt tham số.</div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="tab-panel" id="panel-results" role="tabpanel" hidden>
+      <div class="page-title-row">
+        <div>
+          <div class="eyebrow">VISUAL EVALUATION</div>
+          <h1>Demo & Kết quả</h1>
+          <p class="page-lead">Đối chiếu tín hiệu sạch, đo được và baseline; phân biệt rõ kết quả tham chiếu với nội
+            dung minh họa đang chờ thuật toán chính thức.</p>
+        </div><span class="version-chip">Figures 1–4</span>
+      </div>
+      <div class="callout callout-info"><strong>Kết quả thực nghiệm Team 1B (Interface 0.2.4):</strong>
+        Hiển thị kết quả chạy thật của <span class="mono">B0</span>, <span class="mono">B1</span>, <span class="mono">B3</span>,
+        <span class="mono">B3_degraded</span>, <span class="mono">Hybrid</span> và <span class="mono">Hybrid_degraded</span>
+        trên chuỗi thời gian thực tế, phổ Welch PSD full-rate, đánh đổi M2 vs M3 và quét nhạy cảm <span class="mono">Q × H</span>.</div>
+      <div class="results-toolbar panel">
+        <div class="chart-controls">
+          <label class="inline-control">Dataset Preview<select id="results-dataset"></select></label>
+          <label class="inline-control">Suite (Fig 3–4)<select id="results-suite">
+              <option value="all">Tất cả (common + stress + advanced)</option>
+              <option value="common">common</option>
+              <option value="stress">stress</option>
+              <option value="advanced">advanced</option>
+            </select></label>
+          <label class="inline-control">Sensor (Fig 4)<select id="results-sensor">
+              <option value="gyro">Gyroscope (Ranking)</option>
+              <option value="acc">Accelerometer (Report)</option>
+            </select></label>
+        </div>
+        <span class="small-note">PSD tính trên dữ liệu full-rate 2 kHz; tín hiệu miền thời gian lấy từ submission thật.</span>
+      </div>
+      <div class="results-grid">
+        <div class="panel chart-panel result-chart-wide">
+          <div class="chart-heading">
+            <div><span class="figure-label">FIGURE 1</span>
+              <h3>Time-domain comparison</h3>
+              <p>Gyroscope · truth, measured, B1, Hybrid &amp; Hybrid_degraded</p>
+            </div><label class="inline-control">Axis<select id="results-axis">
+                <option value="0">X</option>
+                <option value="1">Y</option>
+                <option value="2" selected>Z</option>
+              </select></label>
+          </div>
+          <div id="result-time-chart" class="plot chart-lg"></div>
+          <div class="chart-note">Đường Hybrid được xuất trực tiếp từ <span class="mono">submissions/1B/&lt;dataset&gt;.npz</span> (cấu hình đóng băng Q=30, H=3, LPF 110 Hz).</div>
+        </div>
+        <div class="panel chart-panel">
+          <div class="chart-heading">
+            <div><span class="figure-label">FIGURE 2</span>
+              <h3>Power spectral density</h3>
+              <p>Truth, Measured, B1 và Hybrid (Full-rate 2 kHz Welch)</p>
+            </div>
+          </div>
+          <div id="result-psd-chart" class="plot chart-md"></div>
+          <div class="chart-note">Dải tham chiếu 0–80 Hz và vùng rung 100–900 Hz được đánh dấu trên đồ thị.</div>
+        </div>
+        <div class="panel chart-panel">
+          <div class="chart-heading">
+            <div><span class="figure-label">FIGURE 3</span>
+              <h3>Delay vs residual vibration</h3>
+              <p>B0 / B1 / B3 / Hybrid · Gate M2 ≤ 3 ms</p>
+            </div>
+          </div>
+          <div id="result-gate-chart" class="plot chart-md"></div>
+          <div class="chart-note">Tất cả tập có <span class="mono">M2 = n/a</span> (như <span class="mono">hover</span>) được loại khỏi trục X thay vì vẽ tại 0.</div>
+        </div>
+        <div class="panel chart-panel result-chart-wide">
+          <div class="chart-heading">
+            <div><span class="figure-label">PARAMETER SENSITIVITY</span>
+              <h3>Heatmap Q × H (Baseline Line)</h3>
+              <p>Quét thực nghiệm Q ∈ {10, 20, 30, 40} và bậc hài H ∈ {1, 2, 3} + LPF 110 Hz</p>
+            </div>
+            <label class="inline-control">Metric<select id="heatmap-metric">
+                <option value="M3_db">M3 — Suy giảm rung (dB)</option>
+                <option value="M1_deg_s">M1 — Sai số chuyển động (°/s)</option>
+                <option value="M2_ms">M2 — Độ trễ (ms)</option>
+              </select></label>
+          </div>
+          <div id="result-heatmap-chart" class="plot chart-md"></div>
+        </div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">FIGURE 4</div>
+          <h2>Bảng tổng hợp chỉ số M0–M3</h2>
+        </div><span class="muted-label" id="results-table-subtitle">Evaluation metrics (common + stress + advanced)</span>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table" id="results-metrics-table">
+          <thead>
+            <tr>
+              <th>Suite / Dataset</th>
+              <th>Method</th>
+              <th>Sensor</th>
+              <th>M0 bias</th>
+              <th>M1</th>
+              <th>M2 (ms)</th>
+              <th>M3 (dB)</th>
+              <th>Gate</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="imported-results-panel" class="panel content-panel imported-results-panel" hidden>
+        <div class="eyebrow">LOCAL IMPORT</div>
+        <h3>Kết quả nạp từ tệp</h3>
+        <p id="imported-results-summary" class="small-note"></p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Dataset</th>
+                <th>Method</th>
+                <th>M0</th>
+                <th>M1</th>
+                <th>M2</th>
+                <th>M3</th>
+                <th>Status / Gate</th>
+              </tr>
+            </thead>
+            <tbody id="imported-results-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">RPM ROBUSTNESS</div>
+          <h2>Nominal vs Degraded RPM</h2>
+        </div>
+      </div>
+      <div class="two-column-grid">
+        <div class="panel content-panel" id="nominal-summary-card">
+          <h3>Nominal RPM (Hybrid)</h3>
+          <p id="nominal-summary-text">Đang tải số liệu đánh giá...</p><span class="pill pill-green" id="nominal-summary-pill">Gate checking...</span>
+        </div>
+        <div class="panel content-panel" id="degraded-summary-card">
+          <h3>Degraded RPM (Hybrid_degraded · 2 ms + 1%)</h3>
+          <p id="degraded-summary-text">Đang tải số liệu đánh giá...</p><span class="pill pill-amber" id="degraded-summary-pill">Robustness check</span>
+        </div>
+      </div>
+      <div class="download-row"><button class="button button-outline button-small" id="export-results-csv">↓ Xuất bảng
+          M0–M3 CSV</button><button class="button button-outline button-small" id="import-results-json">Nạp kết quả JSON
+          / CSV</button><input id="results-file-input" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+      </div>
+    </section>
+
+    <!-- CROSS TEST -->
+    <section class="tab-panel" id="panel-crosstest" role="tabpanel" hidden>
+      <div class="page-title-row">
+        <div>
+          <div class="eyebrow">GENERALIZATION & ROBUSTNESS</div>
+          <h1>Test chéo</h1>
+          <p class="page-lead">Đánh giá thuật toán đã đóng băng trên dữ liệu độc lập từ các nhóm khác để phát hiện giới
+            hạn tổng quát hóa.</p>
+        </div><span class="version-chip">Frozen evaluation</span>
+      </div>
+      <div class="callout callout-info" id="crosstest-callout"><strong>Kết quả kiểm thử chéo (Cross-Testing):</strong>
+        Hiển thị số liệu thực nghiệm trên các bộ dữ liệu Ringdown, Resonance Drift và RPM Telemetry.</div>
+      <div class="cross-summary-grid">
+        <div class="cross-summary"><span class="summary-symbol neutral-symbol" id="ct-overall-symbol">—</span><strong id="ct-overall-status">Đang tải</strong><small>Hybrid (B3_LP110) status</small></div>
+        <div class="cross-summary"><span class="summary-symbol blue-symbol" id="ct-pass-count">0</span><strong>PASS</strong><small>Hybrid pass cases</small></div>
+        <div class="cross-summary"><span
+            class="summary-symbol red-symbol" id="ct-fail-count">0</span><strong>FAILED</strong><small>Total failure rows (incl. B0/B3)</small></div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">CROSS-TEST RESULTS</div>
+          <h2>Bảng kết quả test chéo (Gyroscope)</h2>
+        </div>
+        <label class="inline-control">Biến thể<select id="ct-method-filter">
+            <option value="all">Tất cả biến thể</option>
+          </select></label>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table compact-table" id="crosstest-results-table">
+          <thead>
+            <tr>
+              <th>Source Team</th>
+              <th>Case / Dataset</th>
+              <th>Method</th>
+              <th>M0</th>
+              <th>M1 (°/s)</th>
+              <th>M2 (ms)</th>
+              <th>M3 (dB)</th>
+              <th>Status</th>
+              <th>Root Cause</th>
+              <th>Fix Applied</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">ROOT-CAUSE CATALOG</div>
+          <h2>Cơ chế lỗi đã phân tích</h2>
+        </div>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table" id="crosstest-catalog-table">
+          <thead>
+            <tr>
+              <th>Cơ chế / Root cause</th>
+              <th>Dấu hiệu cần quan sát</th>
+              <th>Hướng xử lý đã áp dụng</th>
+              <th>Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Motor gain không đồng đều</strong><small>Uneven motor response</small></td>
+              <td>Biên độ hài khác nhau giữa bốn động cơ.</td>
+              <td>Giữ notch theo từng motor; đánh giá gộp và theo trục.</td>
+              <td><span class="pill pill-green">Đã kiểm thử</span></td>
+            </tr>
+            <tr>
+              <td><strong>Cộng hưởng khung (Resonance drift)</strong><small>Non-RPM resonance</small></td>
+              <td>Đỉnh rung trôi theo tần số không tỷ lệ RPM (B3 đơn thuần 0/8).</td>
+              <td>Kết hợp tầng Butterworth LPF bậc 2 @ 110 Hz (Hybrid đạt 8/8).</td>
+              <td><span class="pill pill-green">Đã khắc phục</span></td>
+            </tr>
+            <tr>
+              <td><strong>RPM bị trễ / nhiễu / dropout</strong><small>Degraded telemetry</small></td>
+              <td>Trễ 10 ms + 1% nhiễu + dropout làm trượt tâm notch (B3 đơn thuần 0/8).</td>
+              <td>LPF 110 Hz giữ M3 ≤ B1 và M2 ≤ 3 ms (Hybrid đạt 8/8).</td>
+              <td><span class="pill pill-green">Đã khắc phục</span></td>
+            </tr>
+            <tr>
+              <td><strong>Aliasing do fs thấp</strong><small>Sampling limitation</small></td>
+              <td>Hài cao gập vào dải tần thấp hơn Nyquist.</td>
+              <td>Nyquist guard bỏ qua biquad khi f₀ ≥ fs/2.</td>
+              <td><span class="pill pill-blue">Đã tích hợp</span></td>
+            </tr>
+            <tr>
+              <td><strong>Nhiễu băng rộng / propwash</strong><small>Broadband disturbance</small></td>
+              <td>Năng lượng phổ trải rộng 105–450 Hz (B3 đơn thuần fail).</td>
+              <td>Hybrid LPF 110 Hz suy giảm -15.49 dB và đạt Gate PASS.</td>
+              <td><span class="pill pill-green">Đã khắc phục</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">REPORT TEMPLATE</div>
+          <h2>Mẫu ghi nhận kết quả</h2>
+        </div><button class="button button-outline button-small" id="download-crosstest-template">↓ Tải CSV mẫu</button>
+      </div>
+      <div class="panel content-panel">
+        <p>Mỗi bản ghi cross-test nên lưu tên nhóm, dataset, method version, commit hash, trạng thái scorer, M0–M3,
+          profile rung động, fs và mô tả root cause. Chỉ ghi PASS/FAILED sau khi chạy cùng evaluator và kiểm tra log đầu
+          ra.</p>
+      </div>
+    </section>
+
+    <!-- DOCS -->
+    <section class="tab-panel" id="panel-docs" role="tabpanel" hidden>
+      <div class="page-title-row">
+        <div>
+          <div class="eyebrow">REPRODUCIBILITY & HANDOVER</div>
+          <h1>Tài liệu & Hướng dẫn</h1>
+          <p class="page-lead">Tài liệu kỹ thuật, cấu trúc repository và quy trình chạy lại thí nghiệm cho các khóa tiếp
+            theo.</p>
+        </div><span class="version-chip">Knowledge transfer</span>
+      </div>
+      <div class="resource-grid">
+        <a class="resource-card" href="./docs/data_generator.md" target="_blank"><span class="resource-icon">DG</span>
+          <div>
+            <h3>Data Generator</h3>
+            <p>Nguyên lý sinh dữ liệu, mô hình nhiễu, manifest và Data Contract.</p><span
+              class="resource-path">./docs/data_generator.md ↗</span>
+          </div>
+        </a>
+        <a class="resource-card" href="./docs/algorithm.md" target="_blank"><span class="resource-icon">AL</span>
+          <div>
+            <h3>Algorithm</h3>
+            <p>RPM Dynamic Notch, Biquad DF2T, tham số và hướng dẫn tích hợp.</p><span
+              class="resource-path">./docs/algorithm.md ↗</span>
+          </div>
+        </a>
+        <a class="resource-card" href="https://github.com/ngahoangpn123/1B_UAV_IMU_Project" target="_blank" rel="noopener"><span
+            class="resource-icon">GH</span>
+          <div>
+            <h3>Team 1B Repository</h3>
+            <p>Mã nguồn Data Generator 6-DoF, thuật toán B3/Hybrid và báo cáo kiểm thử.</p><span
+              class="resource-path">github.com/ngahoangpn123/1B_UAV_IMU_Project ↗</span>
+          </div>
+        </a>
+        <div class="resource-card placeholder-resource"><span class="resource-icon">PDF</span>
+          <div>
+            <h3>Poster đồ án</h3>
+            <p>Đường dẫn sẽ được cập nhật sau.</p><span class="resource-path">Chưa bổ sung</span>
+          </div>
+        </div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">REPOSITORY STRUCTURE</div>
+          <h2>Cây thư mục tham khảo</h2>
+        </div>
+      </div>
+      <div class="two-column-grid">
+        <div class="panel tree-panel">
+          <pre class="folder-tree"><span class="tree-root">1B_UAV_IMU_Project/</span>
+├── <b>src/</b>
+│   ├── data_generator/   <em># 6-DoF RK4, baseline &amp; advanced</em>
+│   ├── algorithm/rpm_b3/ <em># B0, B1, B3 &amp; Hybrid (Q30, LPF110)</em>
+│   └── evaluator/        <em># Validator &amp; official scorer adapter</em>
+├── <b>configs/</b>            <em># common.yaml, traj/*.yaml, hybrid_rpm.json</em>
+├── <b>data/</b>               <em># baseline/ &amp; advanced/ (*_input/_truth.npz)</em>
+├── <b>submissions/</b>        <em># 1B/ &amp; 1B-degraded/ (*.npz)</em>
+├── <b>artifacts/</b>          <em># Validation CSVs, sweeps &amp; plots</em>
+├── <b>tools/</b>              <em># export_static_assets.py</em>
+└── <b>web/</b>                <em># Website tĩnh</em></pre>
+        </div>
+        <div class="panel content-panel">
+          <div class="eyebrow">LOCAL WORKFLOW</div>
+          <h3>Quy trình chạy toàn bộ project</h3>
+          <div class="step-list">
+            <div class="step-item"><span>01</span>
+              <div><b>Cài môi trường</b><code>pip install -r requirements.txt</code></div><button
+                class="copy-button" data-copy="pip install -r requirements.txt">Copy</button>
+            </div>
+            <div class="step-item"><span>02</span>
+              <div><b>Chạy unit tests</b><code>python -m unittest discover -s tests -p test_rpm_hybrid.py</code>
+              </div><button class="copy-button"
+                data-copy="python -m unittest discover -s tests -p test_rpm_hybrid.py">Copy</button>
+            </div>
+            <div class="step-item"><span>03</span>
+              <div><b>Sinh dữ liệu baseline &amp; advanced</b><code>python -m src.data_generator.generate --config configs/traj/line.yaml<br>python -m src.data_generator.extensions.advanced.generate_advanced --suite configs/advanced/suite.yaml</code>
+              </div><button class="copy-button" data-copy="python -m src.data_generator.generate --config configs/traj/line.yaml
+python -m src.data_generator.extensions.advanced.generate_advanced --suite configs/advanced/suite.yaml">Copy</button>
+            </div>
+            <div class="step-item"><span>04</span>
+              <div><b>Chạy thuật toán Hybrid &amp; Degraded</b><code>python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json</code>
+              </div><button class="copy-button"
+                data-copy="python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json">Copy</button>
+            </div>
+            <div class="step-item"><span>05</span>
+              <div><b>Export lên web &amp; mở server</b><code>python tools/export_static_assets.py --copy-downloads<br>cd web &amp;&amp; python -m http.server 8000</code>
+              </div><button class="copy-button"
+                data-copy="python tools/export_static_assets.py --copy-downloads
+cd web && python -m http.server 8000">Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">STATIC WEBSITE</div>
+          <h2>Chạy cục bộ và triển khai</h2>
+        </div>
+      </div>
+      <div class="two-column-grid">
+        <div class="panel content-panel">
+          <h3>Mở trực tiếp</h3>
+          <p>Mở <span class="mono">index.html</span> bằng trình duyệt. Dữ liệu mẫu được đóng gói thành JavaScript tĩnh
+            để không cần backend hoặc fetch JSON khi dùng <span class="mono">file://</span>.</p><span
+            class="pill pill-green">No backend required</span>
+        </div>
+        <div class="panel content-panel">
+          <h3>GitHub Pages</h3>
+          <p>Đẩy toàn bộ thư mục website lên repository và chọn branch/folder triển khai trong Settings → Pages. Các tài
+            nguyên cục bộ đều dùng đường dẫn tương đối <span class="mono">./assets/...</span>.</p><span
+            class="pill pill-blue">Static hosting</span>
+        </div>
+      </div>
+      <div class="callout callout-info"><strong>Thư viện CDN:</strong> Plotly.js và KaTeX được tải từ CDN để hiển thị đồ
+        thị và công thức. Vì vậy, khi mở offline hoàn toàn, bố cục và dữ liệu vẫn có nhưng đồ thị/công thức cần được
+        cung cấp thư viện cục bộ hoặc có kết nối Internet.</div>
+    </section>
+
+    <footer class="site-footer"><span>UAV–IMU Vibration Suppression · Academic project website</span><span>Static
+        client-side build · <b>Interface 0.2.4</b></span></footer>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+
+</html>

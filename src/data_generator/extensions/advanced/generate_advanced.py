@@ -67,12 +67,14 @@ def main():
     a = ap.parse_args()
 
     suite_path = Path(a.suite)
-    suite = yaml.safe_load(suite_path.read_text())["scenarios"]
+    suite = yaml.safe_load(suite_path.read_text(encoding="utf-8"))["scenarios"]
     if a.list:
         for sc in suite:
             print(f"{sc['name']:28s} seed={sc.get('seed', 0):<4} challenge={sc.get('challenge', 'none'):7s} {sc.get('description', '')}")
         return
-    levels = yaml.safe_load(Path(a.levels or suite_path.parent / "challenge_levels.yaml").read_text())["levels"]
+    levels = yaml.safe_load(
+        Path(a.levels or suite_path.parent / "challenge_levels.yaml").read_text(encoding="utf-8")
+    )["levels"]
     common = load_common()
     sha = hashlib.sha256(COMMON_FILE.read_bytes()).hexdigest()
     print(f"[advanced] common.yaml version {common['version']}  sha256 {sha[:16]}...")

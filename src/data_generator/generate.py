@@ -93,7 +93,7 @@ def main():
     a = ap.parse_args()
 
     path = Path(a.config)
-    traj = yaml.safe_load(path.read_text())
+    traj = yaml.safe_load(path.read_text(encoding="utf-8"))
     validate_traj(traj, path)
     traj.setdefault("name", path.stem)
     if a.seed is not None:

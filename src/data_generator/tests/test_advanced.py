@@ -13,7 +13,7 @@ from src.data_generator.params import COMMON_FILE, load_common
 
 COMMON = load_common()
 SHA = hashlib.sha256(COMMON_FILE.read_bytes()).hexdigest()
-LEVELS = yaml.safe_load(open("configs/advanced/challenge_levels.yaml"))["levels"]
+LEVELS = yaml.safe_load(open("configs/advanced/challenge_levels.yaml", encoding="utf-8"))["levels"]
 SC = {"name": "t", "seed": 5, "start": [0, 0, 1.0],
       "segments": [{"type": "hover", "duration": 1.5},
                    {"type": "zigzag", "duration": 5.0, "travel": 3.0, "lateral": {"amp": 0.5, "hz": 0.3}},

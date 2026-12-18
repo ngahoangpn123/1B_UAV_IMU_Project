@@ -11,7 +11,7 @@ COMMON_FILE = Path(__file__).resolve().parents[2] / "configs" / "common.yaml"
 
 
 def load_common(path=COMMON_FILE):
-    return yaml.safe_load(Path(path).read_text())
+    return yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
 
 class QuadParams:
