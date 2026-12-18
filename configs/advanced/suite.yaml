@@ -1,0 +1,252 @@
+# =====================================================================
+#  Advanced dataset suite. Vehicle / noise / fs come from configs/common.yaml (not editable here).
+#  Per scenario: name, seed, start, start_yaw_deg, segments  (same rules as configs/traj/*.yaml)
+#                challenge: none | mild | medium | hard      (configs/advanced/challenge_levels.yaml)
+#                challenge_override: {...}                   (optional, deep-merged into the level)
+#  Extra segment types: `combo` and `zigzag` (see src/data_generator/extensions/advanced/scenarios.py)
+#  Always start with >= 1 s of hover (algorithms may calibrate on it).
+#  Duration range: 5-300s across Easy/Medium/Hard levels
+# =====================================================================
+scenarios:
+  # ---- Easy level: short duration (5-20s), mild disturbances --------------
+  - name: adv_easy_hover
+    description: "10 s hover with mild disturbances; baseline for easy evaluation"
+    seed: 1001
+    challenge: mild
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 10.0}
+
+  - name: adv_easy_straight
+    description: "12 s straight flight 8 m forward, constant altitude"
+    seed: 1002
+    challenge: mild
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: combo, duration: 9.0, travel: 8.0}
+      - {type: hover, duration: 1.5}
+
+  - name: adv_easy_circle
+    description: "15 s circular flight 2 turns, radius 2 m"
+    seed: 1003
+    challenge: mild
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: combo, duration: 12.0, circle: {radius: 2.0, turns: 2}}
+      - {type: hover, duration: 1.5}
+
+  - name: adv_easy_zigzag
+    description: "14 s zigzag lateral motion while moving forward 6 m"
+    seed: 1004
+    challenge: mild
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: zigzag, duration: 11.0, travel: 6.0, lateral: {amp: 0.8, hz: 0.3}}
+      - {type: hover, duration: 1.5}
+
+  - name: adv_easy_ascending
+    description: "12 s ascending flight 2 m climb while moving forward 5 m"
+    seed: 1005
+    challenge: mild
+    start: [0, 0, 0.8]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: combo, duration: 9.0, travel: 5.0, dz: 2.0}
+      - {type: hover, duration: 1.5}
+
+  # ---- Medium level: medium duration (20-60s), medium disturbances ----------
+  - name: adv_medium_straight_roll
+    description: "28 s straight flight 12 m with roll oscillation +/-15 deg at 1.2 Hz"
+    seed: 2001
+    challenge: medium
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: combo, duration: 25.0, travel: 12.0, roll_deg: 15, roll_hz: 1.2}
+      - {type: hover, duration: 1.5}
+
+  - name: adv_medium_circle_tilt
+    description: "38 s circles (3 turns, r=2 m) with conical tilt wobble (roll/pitch 90 deg apart) and altitude bobbing"
+    seed: 2002
+    challenge: medium
+    start: [0, 0, 1.2]
+    segments:
+      - {type: hover, duration: 1.5}
+      - type: combo
+        duration: 35.0
+        circle: {radius: 2.0, turns: 3}
+        roll_deg: 10
+        roll_hz: 0.9
+        pitch_deg: 10
+        pitch_hz: 0.9
+        tilt_phase_deg: 90
+        bob: {amp: 0.2, hz: 0.5}
+      - {type: hover, duration: 1.5}
+
+  - name: adv_medium_spiral_climb
+    description: "40 s spiral climb 2 m, counter-clockwise then clockwise, with yaw wobble"
+    seed: 2003
+    challenge: medium
+    start: [0, 0, 0.8]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: combo, duration: 18.0, circle: {radius: 1.8, turns: 2}, dz: 2.0, yaw_osc: {amp_deg: 20, hz: 0.4}}
+      - {type: combo, duration: 18.0, circle: {radius: 1.8, turns: 2, direction: cw}, dz: -2.0}
+      - {type: hover, duration: 2.0}
+
+  - name: adv_medium_waypoints
+    description: "35 s waypoint flight with multiple turns and altitude changes"
+    seed: 2004
+    challenge: medium
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 1.5}
+      - type: waypoints
+        points:
+          - [5, 0, 1.5]
+          - [5, 5, 1.5]
+          - [0, 5, 2.0]
+          - [0, 0, 1.0]
+        durations: [8, 8, 8, 8]
+      - {type: hover, duration: 1.5}
+
+  - name: adv_medium_zigzag_long
+    description: "45 s extended zigzag with varying lateral frequency"
+    seed: 2005
+    challenge: medium
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: zigzag, duration: 12.0, heading_deg: 0, travel: 10.0, lateral: {amp: 1.0, hz: 0.3}}
+      - {type: zigzag, duration: 12.0, heading_deg: 90, travel: 10.0, lateral: {amp: 1.3, hz: 0.35, shape: sine}}
+      - {type: zigzag, duration: 12.0, heading_deg: 180, travel: 10.0, lateral: {amp: 0.8, hz: 0.25}}
+      - {type: hover, duration: 2.0}
+
+  - name: adv_medium_coupled_motion
+    description: "32 s straight flight with coupled roll-pitch-yaw oscillation"
+    seed: 2006
+    challenge: medium
+    start: [0, 0, 1.2]
+    segments:
+      - {type: hover, duration: 1.5}
+      - type: combo
+        duration: 28.0
+        travel: 14.0
+        roll_deg: 12
+        roll_hz: 1.0
+        pitch_deg: 8
+        pitch_hz: 0.7
+        yaw_total_deg: 180
+      - {type: hover, duration: 2.0}
+
+  # ---- Hard level: long duration (60-300s), hard disturbances ---------------
+  - name: adv_hard_aggressive_mix
+    description: "60 s mixture of aggressive maneuvers: straight, figure8, random, circle, yaw spin"
+    seed: 3001
+    challenge: hard
+    start: [0, 0, 1.5]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: combo, duration: 9.0, travel: 6.0, roll_deg: 16, roll_hz: 1.4, bob: {amp: 0.08, hz: 1.2}}
+      - {type: figure8, size: 4.0, period: 6.0, turns: 2}
+      - {type: random, duration: 12, amplitude: [2, 2, 0.5], bandwidth_hz: 1.0, max_speed: 6, max_acc: 10}
+      - {type: combo, duration: 14.0, circle: {radius: 1.5, turns: 3}, pitch_deg: 15, pitch_hz: 1.3, yaw_total_deg: -360}
+      - {type: yaw_spin, rate_dps: 240, turns: 1}
+      - {type: goto, to: [0, 0, 1.5], duration: 5.0}
+      - {type: hover, duration: 2.0}
+
+  - name: adv_hard_endurance_90s
+    description: "90 s endurance flight, long calm legs between maneuvers; mild level plus RPM dropouts"
+    seed: 3002
+    challenge: mild
+    challenge_override:
+      rpm_sensor: {dropout: {rate_per_s: 0.05, dur_ms: 30}}
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 2.0}
+      - {type: combo, duration: 20.0, travel: 15.0, roll_deg: 8, roll_hz: 0.8}
+      - {type: hover, duration: 5.0}
+      - {type: zigzag, duration: 20.0, heading_deg: 180, travel: 15.0, lateral: {amp: 1.0, hz: 0.25}}
+      - {type: hover, duration: 5.0}
+      - {type: combo, duration: 28.0, circle: {radius: 2.5, turns: 3}, roll_deg: 8, roll_hz: 0.6, pitch_deg: 8, pitch_hz: 0.6, tilt_phase_deg: 90}
+      - {type: hover, duration: 10.0}
+
+  - name: adv_hard_long_180s
+    description: "180 s long endurance with varying conditions and aggressive segments"
+    seed: 3003
+    challenge: medium
+    challenge_override:
+      resonances:
+        - {f_hz: 170, q: 12, gain: 1.5}
+      broadband: {gyro_rms: 0.02, acc_rms: 0.3}
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 3.0}
+      - {type: combo, duration: 30.0, travel: 20.0, roll_deg: 10, roll_hz: 0.8}
+      - {type: hover, duration: 10.0}
+      - {type: zigzag, duration: 30.0, heading_deg: 90, travel: 20.0, lateral: {amp: 1.2, hz: 0.25}}
+      - {type: hover, duration: 10.0}
+      - {type: combo, duration: 40.0, circle: {radius: 3.0, turns: 4}, roll_deg: 10, roll_hz: 0.6, pitch_deg: 10, pitch_hz: 0.6, tilt_phase_deg: 90, bob: {amp: 0.15, hz: 0.4}}
+      - {type: hover, duration: 10.0}
+      - {type: combo, duration: 30.0, travel: 20.0, roll_deg: 14, roll_hz: 1.2, pitch_deg: 10, pitch_hz: 0.8}
+      - {type: hover, duration: 7.0}
+
+  - name: adv_hard_max_300s
+    description: "300 s maximum duration stress test with all maneuver types"
+    seed: 3004
+    challenge: hard
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 3.0}
+      - {type: combo, duration: 40.0, travel: 25.0, roll_deg: 12, roll_hz: 0.8, bob: {amp: 0.1, hz: 0.5}}
+      - {type: hover, duration: 10.0}
+      - {type: zigzag, duration: 40.0, heading_deg: 45, travel: 25.0, lateral: {amp: 1.5, hz: 0.2}}
+      - {type: hover, duration: 10.0}
+      - {type: combo, duration: 50.0, circle: {radius: 4.0, turns: 5}, roll_deg: 10, roll_hz: 0.5, pitch_deg: 10, pitch_hz: 0.5, tilt_phase_deg: 90, bob: {amp: 0.2, hz: 0.3}}
+      - {type: hover, duration: 10.0}
+      - {type: figure8, size: 6.0, period: 8.0, turns: 3}
+      - {type: hover, duration: 10.0}
+      - {type: combo, duration: 50.0, travel: 25.0, roll_deg: 15, roll_hz: 1.0, pitch_deg: 12, pitch_hz: 0.7, yaw_total_deg: 360}
+      - {type: hover, duration: 7.0}
+
+  - name: adv_hard_transition_stress
+    description: "120 s rapid transitions between hover, straight, circle, figure8, yaw_spin"
+    seed: 3005
+    challenge: hard
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 2.0}
+      - {type: combo, duration: 15.0, travel: 10.0, roll_deg: 20, roll_hz: 2.0}
+      - {type: hover, duration: 2.0}
+      - {type: circle, radius: 1.5, period: 4.0, turns: 3, ramp: 1.0}
+      - {type: hover, duration: 2.0}
+      - {type: figure8, size: 3.0, period: 4.0, turns: 3, ramp: 1.0}
+      - {type: hover, duration: 2.0}
+      - {type: combo, duration: 15.0, circle: {radius: 1.0, turns: 2}, pitch_deg: 18, pitch_hz: 1.5, bob: {amp: 0.15, hz: 1.0}}
+      - {type: hover, duration: 2.0}
+      - {type: yaw_spin, rate_dps: 300, turns: 2, ramp: 0.5}
+      - {type: hover, duration: 2.0}
+      - {type: random, duration: 20, amplitude: [3, 3, 1.0], bandwidth_hz: 1.5, max_speed: 8, max_acc: 15}
+      - {type: hover, duration: 5.0}
+
+  # ---- None level (baseline comparison) -------------------------------------
+  - name: adv_none_hover
+    description: "10 s hover with no added disturbances (baseline reference)"
+    seed: 0
+    challenge: none
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 10.0}
+
+  - name: adv_none_straight
+    description: "12 s straight flight without added disturbances"
+    seed: 1
+    challenge: none
+    start: [0, 0, 1.0]
+    segments:
+      - {type: hover, duration: 1.5}
+      - {type: combo, duration: 9.0, travel: 8.0}
+      - {type: hover, duration: 1.5}

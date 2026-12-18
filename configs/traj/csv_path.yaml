@@ -1,0 +1,9 @@
+# Trajectory imported from a CSV file (example_path.csv), coordinates relative to the current position.
+name: csv_path
+seed: 4
+start: [0, 0, 1.0]
+segments:
+  - {type: hover,    duration: 1.5}
+  - {type: from_csv, file: example_path.csv, relative: true}
+  - {type: goto,     to: [0, 0, 1.0], yaw_deg: 0, duration: 3.0}
+  - {type: hover,    duration: 1.5}

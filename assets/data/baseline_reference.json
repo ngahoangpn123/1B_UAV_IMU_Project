@@ -1,0 +1,36 @@
+{
+  "interface_version": "0.2.4",
+  "source_note": "Shared evaluation kit document identifies 0.2.3 at the header and proposes the M2/RPM rules for 0.2.4 in section 8. Website follows the requested 0.2.4 rule set.",
+  "datasets": [
+    {
+      "dataset": "line",
+      "m1_b0": 0.0844,
+      "m1_b1": 0.1163,
+      "m2_b1_ms": 2.22,
+      "m3_b1_db": -9.44
+    },
+    {
+      "dataset": "circle",
+      "m1_b0": 0.0838,
+      "m1_b1": 0.0844,
+      "m2_b1_ms": 2.25,
+      "m3_b1_db": -9.03
+    },
+    {
+      "dataset": "demo",
+      "m1_b0": 0.0844,
+      "m1_b1": 0.5047,
+      "m2_b1_ms": 2.22,
+      "m3_b1_db": -9.66
+    },
+    {
+      "dataset": "hover",
+      "m1_b0": 0.0926,
+      "m1_b1": 0.071,
+      "m2_b1_ms": null,
+      "m3_b1_db": -8.75
+    }
+  ],
+  "b0_m3_db": 0.0,
+  "theoretical_b1_gyro_delay_at_2khz_ms": 2.23
+}

@@ -1,0 +1,45 @@
+# =====================================================================
+#  Disturbance levels added ON TOP of configs/common.yaml (which stays untouched).
+#  Units: Hz, ms, rad/s (gyro), m/s^2 (acc).
+#  Reference: common white noise sigma is ~0.0044 rad/s (gyro) and ~0.05 m/s^2 (acc);
+#  common vibration is ~0.12 rad/s and ~1.5 m/s^2 per motor at hover.
+# =====================================================================
+levels:
+  mild:
+    motor_mismatch: {std_pct: 0.3}
+    broadband: {f_lo_hz: 20, f_hi_hz: 400, gyro_rms: 0.005, acc_rms: 0.08}
+    rpm_sensor: {rate_hz: 1000, delay_ms: 0.5, noise_hz: 0.2, quant_hz: 0.5}
+
+  medium:
+    motor_mismatch: {std_pct: 1.0}
+    resonances:
+      - {f_hz: 170, q: 10, gain: 1.0}
+    tones:
+      - {f_hz: 410, gyro_amp: 0.02, acc_amp: 0.3}
+    broadband: {f_lo_hz: 20, f_hi_hz: 450, gyro_rms: 0.015, acc_rms: 0.25}
+    impulses: {rate_hz: 0.2, gyro_amp: 0.2, acc_amp: 8.0, f_range_hz: [60, 250], decay_ms: 15}
+    rpm_sensor:
+      rate_hz: 500
+      delay_ms: 2.0
+      noise_hz: 0.8
+      quant_hz: 1.0
+      dropout: {rate_per_s: 0.1, dur_ms: 20}
+
+  hard:
+    motor_mismatch: {std_pct: 2.0}
+    resonances:
+      - {f_hz: 170, q: 10, gain: 2.0}
+      - {f_hz: 340, q: 15, gain: 1.5}
+    tones:
+      - {f_hz: 210, gyro_amp: 0.03, acc_amp: 0.5}
+      - {f_hz: 410, gyro_amp: 0.03, acc_amp: 0.5}
+    broadband: {f_lo_hz: 20, f_hi_hz: 450, gyro_rms: 0.03, acc_rms: 0.5}
+    impulses: {rate_hz: 0.5, gyro_amp: 0.6, acc_amp: 20.0, f_range_hz: [60, 250], decay_ms: 15}
+    noise_bursts: {rate_per_min: 6, dur_s: [0.3, 1.0], gain: 6.0}
+    rpm_sensor:
+      rate_hz: 250
+      delay_ms: 8.0
+      noise_hz: 2.0
+      quant_hz: 2.5
+      dropout: {rate_per_s: 0.3, dur_ms: 50}
+      glitch: {rate_per_s: 0.2, mag_pct: 15, dur_ms: 4}

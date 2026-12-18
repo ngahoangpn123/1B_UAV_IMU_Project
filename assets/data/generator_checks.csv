@@ -1,0 +1,16 @@
+﻿dataset,scenario,group,profile,seed,motor_hz_min,motor_hz_max,gyro_vib_rms,acc_vib_rms,finite_check,dt_error_s,additive_error,status
+1b_line_shake_nominal,1b_line_shake,tune,nominal,101,136.858866,162.096906,0.0252616,0.15200871,true,6.110563444128303e-16,0.0,DEMO
+1b_line_shake_strong,1b_line_shake,tune,strong,1101,136.858866,162.096906,0.04041856,0.24321394,true,6.110563444128303e-16,0.0,DEMO
+1b_line_shake_uneven_harmonics,1b_line_shake,tune,uneven_harmonics,2101,136.858866,162.096906,0.04413693,0.27268915,true,6.110563444128303e-16,0.0,DEMO
+1b_line_yaw_nominal,1b_line_yaw,tune,nominal,102,136.858866,162.096906,0.0252616,0.15200871,true,6.110563444128303e-16,0.0,DEMO
+1b_line_yaw_strong,1b_line_yaw,tune,strong,1102,136.858866,162.096906,0.04041856,0.24321394,true,6.110563444128303e-16,0.0,DEMO
+1b_line_yaw_uneven_harmonics,1b_line_yaw,tune,uneven_harmonics,2102,136.858866,162.096906,0.04413693,0.27268915,true,6.110563444128303e-16,0.0,DEMO
+1b_circle_climb_nominal,1b_circle_climb,tune,nominal,103,136.858866,162.096906,0.0252616,0.15200871,true,6.110563444128303e-16,0.0,DEMO
+1b_circle_climb_strong,1b_circle_climb,tune,strong,1103,136.858866,162.096906,0.04041856,0.24321394,true,6.110563444128303e-16,0.0,DEMO
+1b_circle_climb_uneven_harmonics,1b_circle_climb,tune,uneven_harmonics,2103,136.858866,162.096906,0.04413693,0.27268915,true,6.110563444128303e-16,0.0,DEMO
+1b_figure8_nominal,1b_figure8,test,nominal,201,136.858866,162.096906,0.0252616,0.15200871,true,6.110563444128303e-16,0.0,DEMO
+1b_figure8_strong,1b_figure8,test,strong,1201,136.858866,162.096906,0.04041856,0.24321394,true,6.110563444128303e-16,0.0,DEMO
+1b_figure8_uneven_harmonics,1b_figure8,test,uneven_harmonics,2201,136.858866,162.096906,0.04413693,0.27268915,true,6.110563444128303e-16,0.0,DEMO
+1b_complex_nominal,1b_complex,test,nominal,202,136.858866,162.096906,0.0252616,0.15200871,true,6.110563444128303e-16,0.0,DEMO
+1b_complex_strong,1b_complex,test,strong,1202,136.858866,162.096906,0.04041856,0.24321394,true,6.110563444128303e-16,0.0,DEMO
+1b_complex_uneven_harmonics,1b_complex,test,uneven_harmonics,2202,136.858866,162.096906,0.04413693,0.27268915,true,6.110563444128303e-16,0.0,DEMO

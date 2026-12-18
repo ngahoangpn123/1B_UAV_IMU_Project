@@ -1,0 +1,6 @@
+# Hover for 20 s: the simplest case, vibration stays at the hover rotor frequency (150 Hz).
+name: hover
+seed: 1
+start: [0, 0, 1.0]
+segments:
+  - {type: hover, duration: 20.0}
