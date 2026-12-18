@@ -1,7 +1,7 @@
 """Plot a generated dataset to inspect the signals.
 
     python3 -m src.data_generator.plot_signals --data data/baseline/line
-    -> artifacts/line/fig1_trajectory.png ... fig6_spectrogram.png
+    -> artifacts/figures/line/fig1_trajectory.png ... fig6_spectrogram.png
 """
 import argparse
 import json
@@ -28,14 +28,14 @@ def shade_segments(ax, t, seg, n_seg):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True, help="prefix, e.g. data/baseline/line")
-    ap.add_argument("--out", help="output folder (default artifacts/<name>)")
+    ap.add_argument("--out", help="output folder (default artifacts/figures/<name>)")
     ap.add_argument("--zoom", type=float, help="start time [s] of the 0.3 s zoom window")
     a = ap.parse_args()
 
     inp, tru = np.load(f"{a.data}_input.npz"), np.load(f"{a.data}_truth.npz")
     meta = json.loads(str(inp["meta"]))
     fs, f_hover = meta["fs"], meta["common"]["drone"]["hover_rotor_hz"]
-    out = Path(a.out or f"artifacts/{Path(a.data).name}")
+    out = Path(a.out or f"artifacts/figures/{Path(a.data).name}")
     out.mkdir(parents=True, exist_ok=True)
 
     t = inp["t"]

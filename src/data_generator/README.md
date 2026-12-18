@@ -12,7 +12,7 @@ Run from the **repository root**:
 ```bash
 python3 -m src.data_generator.generate --config configs/traj/line.yaml           # -> data/baseline/line_*.npz
 python3 -m src.data_generator.generate --config configs/traj/line.yaml --seed 5  # same trajectory, new noise
-python3 -m src.data_generator.plot_signals --data data/baseline/line             # -> artifacts/line/fig1..fig6
+python3 -m src.data_generator.plot_signals --data data/baseline/line             # -> artifacts/figures/line/fig1..fig6
 python3 -m src.data_generator.tests.test_physics                                 # 9 physics checks
 ```
 

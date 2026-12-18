@@ -1,0 +1,1 @@
+window.FIGURE_LIST=["circle_acc_psd.png", "circle_gyro_psd.png", "csv_path_acc_psd.png", "csv_path_gyro_psd.png", "demo_acc_psd.png", "demo_gyro_psd.png", "hover_acc_psd.png", "hover_gyro_psd.png", "line_acc_psd.png", "line_gyro_psd.png"];

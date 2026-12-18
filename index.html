@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UAV-IMU Vibration Suppression</title>
+<meta name="description" content="Educational walkthrough of IMU vibration modelling and RPM dynamic notch filtering for UAVs.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<link rel="stylesheet" href="assets/css/styles.css">
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head><body>
+<header><h1>UAV-IMU Vibration Suppression</h1><p>From motor harmonics to RPM dynamic notch filtering</p>
+<nav role="tablist" id="tabs"></nav></header>
+<main>
+<section id="overview" role="tabpanel"><h2>1. Overview</h2>
+<p>Rotor harmonics add vibration to gyroscope and accelerometer readings. Attitude and navigation estimators then see a signal that no longer reflects true motion. This site walks through how the data is generated, how the noise is modelled, and how an RPM-tracking notch filter removes it.</p>
+<div class="pipe" id="pipe"></div>
+<p class="note" id="dataStatus">Loading data…</p></section>
+
+<section id="generator" role="tabpanel"><h2>2. Data generator</h2>
+<p>A reference trajectory feeds a controller. The controller commands a 6-DoF rigid body integrated with RK4, which yields clean IMU signals and four motor speeds.</p>
+<div class="grid"><div id="traj3d" class="chart"></div><div id="motors" class="chart"></div></div>
+<h3>Common configuration</h3><pre id="cfg"></pre></section>
+
+<section id="noise" role="tabpanel"><h2>3. Noise model</h2>
+<p>$$\text{meas}=\text{true}+\text{vib}+\text{noise},\qquad \text{vib}=\sum_{m=1}^{4}\sum_{h=1}^{3}\frac{A\,g_{axis}}{h}\sin\!\big(h\,\phi_m(t)+\varphi_{m,h}\big)$$</p>
+<div class="ctl"><label>Profile <select id="nProfile"></select></label><label>Channel <select id="nCh"><option value="gyro">Gyro</option><option value="acc">Accelerometer</option></select></label>
+<label>Axis <select id="nAx"><option value="0">x</option><option value="1">y</option><option value="2">z</option></select></label>
+<span id="nToggles"></span></div>
+<div id="noiseTime" class="chart"></div>
+<div class="grid"><div id="noisePSD" class="chart"></div><div id="profilePSD" class="chart"></div></div></section>
+
+<section id="algorithm" role="tabpanel"><h2>4. Algorithm: RPM dynamic notch</h2>
+<p>Each motor speed gives a fundamental $f_m=\omega_m/2\pi$. Harmonic $h$ is notched at $f_0=h f_m$. Pole radius and transfer function of one section:</p>
+<p>$$r=e^{-\pi f_0/(Q f_s)},\qquad H(z)=g\,\frac{1-2\cos\omega_0 z^{-1}+z^{-2}}{1-2r\cos\omega_0 z^{-1}+r^2z^{-2}}$$</p>
+<p>With 4 motors × 3 harmonics × 3 axes there are 36 Direct Form II Transposed biquads, retuned each sample from the current motor speeds.</p>
+<div class="ctl"><label>Q <input id="sQ" type="number" value="10" step="1" min="1"></label><label>K (harmonics) <input id="sK" type="number" value="3" min="1" max="3"></label>
+<label>Fundamental (Hz) <input id="sF" type="number" value="150" min="40" max="300"></label><button id="run">Run</button></div>
+<div class="grid"><div id="resp" class="chart"></div><div id="sbTime" class="chart"></div></div><div id="sbPSD" class="chart"></div></section>
+
+<section id="filtering" role="tabpanel"><h2>5. Before / after filtering</h2>
+<p>Compare truth, measured, B0 (no filter), B1 (static low-pass) and A1 (RPM dynamic notch). If the embedded NPZ extracts cannot be fetched, the page falls back to the JS simulator.</p>
+<div class="ctl"><label>Scenario <select id="fScn"></select></label><label>Profile <select id="fProf"></select></label><label>Axis <select id="fAx"><option value="0">x</option><option value="1">y</option><option value="2">z</option></select></label></div>
+<div id="fTime" class="chart"></div><div id="fPSD" class="chart"></div></section>
+
+<section id="metrics" role="tabpanel"><h2>6. Metrics &amp; results</h2>
+<div class="ctl"><label>Filter <input id="mFilter" placeholder="e.g. A1, L3"></label><button id="csv">Export CSV</button></div>
+<div class="wrap"><table id="mTable"></table></div>
+<div class="grid"><div id="scatter" class="chart"></div><div id="heat" class="chart"></div></div>
+<h3>Figures</h3><div id="figs" class="figs"></div></section>
+
+<section id="docs" role="tabpanel"><h2>7. Documentation</h2>
+<h3>Repository</h3><pre>1B_UAV_IMU_Project/
+├── index.html
+├── configs/common.yaml
+├── src/data_generator/   trajectory, controller, 6-DoF RK4, imu.py
+├── src/algorithm/filters/dynamic_notch.py
+├── src/viewer/           dynamic explorer (needs server.py)
+├── scripts/prepare_web_data.py
+├── artifacts/            experiments/evaluation_all, figures
+└── assets/               css, js, data, figures</pre>
+<h3>Run</h3><pre>python scripts/prepare_web_data.py   # regenerate assets/data
+python -m http.server 8000           # optional: lets the page fetch JSON</pre>
+<h3>Data contract</h3><table><tr><th>Signal</th><th>Shape</th><th>Meaning</th></tr>
+<tr><td>gyro_true / acc_true</td><td>N×3</td><td>clean IMU from the simulator</td></tr>
+<tr><td>gyro_meas / acc_meas</td><td>N×3</td><td>true + vibration + noise</td></tr>
+<tr><td>motor_speed</td><td>N×4</td><td>rad/s per motor</td></tr>
+<tr><td>M0–M3</td><td>per run</td><td>evaluation metrics in metrics_all</td></tr></table></section>
+</main>
+<footer>Static page: works offline apart from CDN libraries.</footer>
+<script src="assets/data/common_config.js"></script>
+<script src="assets/data/metrics_all.js"></script>
+<script src="assets/data/figures.js"></script>
+<script src="assets/js/noise_model_js.js"></script>
+<script src="assets/js/algorithm_js.js"></script>
+<script src="assets/js/charts.js"></script>
+<script src="assets/js/data_loader.js"></script>
+<script src="assets/js/app.js"></script>
+</body></html>

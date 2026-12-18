@@ -1,0 +1,14 @@
+{
+  "dataset": "1b_line_yaw_nominal",
+  "scenario": "1b_line_yaw",
+  "group": "tune",
+  "profile": "nominal",
+  "seed": 102,
+  "interface_version": "0.2.4",
+  "generator_extension": "1B-advanced-motor-v1.0",
+  "fs": 2000.0,
+  "coordinate_frame": "FLU",
+  "initial_hover_s": 2.0,
+  "synthetic_demo": true,
+  "notice": "Synthetic illustrative data only; not a measurement from real UAV hardware."
+}
