@@ -1,0 +1,23 @@
+{
+  "id": "adv_hard_max_300s",
+  "dataset": "adv_hard_max_300s",
+  "scenario": "adv_hard_max_300s",
+  "group": "advanced",
+  "profile": "hard",
+  "seed": 3004,
+  "interface_version": "0.2.4",
+  "fs": 2000.0,
+  "duration_s": 256.6665,
+  "samples": 513334,
+  "hybrid_gyro_metrics": {
+    "M0": 4.697991470878552e-05,
+    "M1": 0.8045375646514257,
+    "M2_ms": 2.296336267835486,
+    "M3_db": -22.44020797744685,
+    "eligible": "yes"
+  },
+  "source_files": [
+    "artifacts/advanced19/Team1B_Advanced19_Hybrid_Metrics.csv",
+    "artifacts/advanced19/Team1B_Advanced19_Data_Validation.csv"
+  ]
+}

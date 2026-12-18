@@ -14,7 +14,7 @@
   "summary": {
     "duration_s": 15.0,
     "samples": 30001,
-    "sim_seconds": 12.1,
+    "sim_seconds": 11.4,
     "tracking_err_rms_m": 0.0034692719911154756,
     "tracking_err_max_m": 0.00519819425333243,
     "motor_hz_min": 149.3716359410563,
@@ -26,8 +26,8 @@
     "speed_peak": 2.6179936910837367
   },
   "trajectory": {
-    "seed": 1003,
     "name": "adv_easy_circle",
+    "seed": 1003,
     "segments": [
       {
         "type": "hover",

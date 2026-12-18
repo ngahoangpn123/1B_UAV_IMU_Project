@@ -14,18 +14,20 @@
   "summary": {
     "duration_s": 60.0,
     "samples": 120001,
-    "sim_seconds": 75.7,
-    "tracking_err_rms_m": 0.0276889718650333,
-    "tracking_err_max_m": 0.09989499812129353,
+    "sim_seconds": 55.1,
+    "tracking_err_rms_m": 0.027688971864861286,
+    "tracking_err_max_m": 0.0998949981204655,
     "motor_hz_min": 53.09641118292246,
-    "motor_hz_max": 221.52767961248406,
-    "gyro_vib_rms": 0.1823079761314256,
-    "acc_vib_rms": 2.086207515351709,
+    "motor_hz_max": 221.5276796423497,
+    "gyro_vib_rms": 0.18230797613175187,
+    "acc_vib_rms": 2.0862075153711284,
     "thrust_peak": 11.693438639081805,
-    "tilt_peak_deg": 43.8987417897053,
+    "tilt_peak_deg": 43.89874179006315,
     "speed_peak": 2.961921366669158
   },
   "trajectory": {
+    "name": "adv_hard_aggressive_mix",
+    "seed": 3001,
     "segments": [
       {
         "type": "hover",
@@ -90,13 +92,11 @@
         "duration": 2.0
       }
     ],
-    "name": "adv_hard_aggressive_mix",
     "start": [
       0,
       0,
       1.5
-    ],
-    "seed": 3001
+    ]
   },
   "submission_meta": {
     "team": "1B",

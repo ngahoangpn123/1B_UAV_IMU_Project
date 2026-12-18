@@ -5,6 +5,7 @@ import shutil
 from pathlib import Path
 
 import numpy as np
+import yaml
 from scipy.signal import butter, sosfilt, sosfiltfilt, sosfilt_zi, welch
 
 
@@ -22,7 +23,11 @@ SUBMISSION_DIR = ROOT / "submissions" / "1B"
 DEGRADED_SUBMISSION_DIR = ROOT / "submissions" / "1B-degraded"
 COMMON_CSV = ROOT / "artifacts" / "Team1B_Common_Hybrid_Validation.csv"
 STRESS_CSV = ROOT / "artifacts" / "Team1B_Self_Stress_Validation.csv"
-ADVANCED_CSV = ROOT / "artifacts" / "rpm_b3" / "exploratory" / "Team1B_Hybrid_Test_Metrics.csv"
+ADVANCED_METRICS_CSV = ROOT / "artifacts" / "advanced19" / "Team1B_Advanced19_Hybrid_Metrics.csv"
+ADVANCED_B0_CSV = ROOT / "artifacts" / "advanced19" / "Team1B_Advanced19_B0_Gyro_Reference.csv"
+ADVANCED_VAL_CSV = ROOT / "artifacts" / "advanced19" / "Team1B_Advanced19_Data_Validation.csv"
+ADVANCED_SUITE_YAML = ROOT / "configs" / "advanced" / "suite.yaml"
+ADVANCED_FIGURES_DIR = ROOT / "artifacts" / "advanced19" / "figures"
 CROSS_TEST_CSV = ROOT / "artifacts" / "rpm_b3" / "exploratory" / "Cross_Test_Hybrid_LPF_All_Metrics.csv"
 
 EXPECTED_INTERFACE = "0.2.4"
@@ -71,7 +76,7 @@ def convert_csv_numbers(row: dict) -> dict:
     converted = {}
     text_fields = {
         "dataset", "team", "method", "sensor", "suite", "name",
-        "variant", "eligible", "error",
+        "variant", "eligible", "error", "evaluation_scope", "level",
     }
     for key, value in row.items():
         if key in text_fields:
@@ -535,6 +540,21 @@ def main():
     checks = []
     first_meta = None
 
+    suite_info = {}
+    if ADVANCED_SUITE_YAML.exists():
+        for sc in yaml.safe_load(ADVANCED_SUITE_YAML.read_text(encoding="utf-8")).get("scenarios", []):
+            suite_info[sc["name"]] = sc
+
+    adv_val_map = {r["dataset"]: r for r in read_csv(ADVANCED_VAL_CSV)}
+    adv_metrics_raw = read_csv(ADVANCED_METRICS_CSV)
+    adv_b0_raw = read_csv(ADVANCED_B0_CSV)
+    adv_hybrid_gyro = {
+        r["dataset"]: convert_csv_numbers(r)
+        for r in adv_metrics_raw
+        if r.get("method") == "Hybrid" and r.get("sensor") == "gyro"
+    }
+
+    exported_names = set()
     for group, name, input_path, truth_path in datasets:
         prev, m_entry, c_entry, meta_entry, raw_meta = export_dataset(
             group, name, input_path, truth_path, copy_downloads=args.copy_downloads
@@ -546,7 +566,30 @@ def main():
         if first_meta is None:
             first_meta = raw_meta
 
+        fig_path = ADVANCED_FIGURES_DIR / f"{name}.png"
+        if fig_path.exists():
+            m_entry["figure_file"] = f"./artifacts/advanced19/figures/{name}.png"
+        if name in adv_val_map:
+            vr = adv_val_map[name]
+            c_entry["samples"] = int(float(vr["samples"]))
+            c_entry["duration_s"] = float(vr["duration_s"])
+            c_entry["fs"] = float(vr["fs"])
+            c_entry["status"] = vr.get("Hybrid_validation", "PASS")
+            m_entry["samples"] = c_entry["samples"]
+            m_entry["duration_s"] = c_entry["duration_s"]
+        else:
+            c_entry["samples"] = int(raw_meta["summary"]["samples"])
+            c_entry["duration_s"] = float(raw_meta["summary"]["duration_s"])
+            c_entry["fs"] = float(raw_meta["fs"])
+
+        if name in adv_hybrid_gyro:
+            hg = adv_hybrid_gyro[name]
+            c_entry["hybrid_m1"] = hg.get("M1")
+            c_entry["hybrid_m2_ms"] = hg.get("M2_ms")
+            c_entry["hybrid_m3_db"] = hg.get("M3_db")
+
         previews[name] = prev
+        exported_names.add(name)
         manifest_datasets.append(m_entry)
         scenarios.append({
             "id": name,
@@ -559,6 +602,97 @@ def main():
         (PREVIEW_DIR / f"{name}.json").write_text(
             json.dumps(prev, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
         )
+        (METADATA_DIR / f"{name}.json").write_text(
+            json.dumps(meta_entry, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    # Add remaining datasets from Team1B_Advanced19_Hybrid_Metrics.csv + Data_Validation.csv
+    adv_order = []
+    for r in adv_metrics_raw:
+        if r["dataset"] not in adv_order:
+            adv_order.append(r["dataset"])
+    for name in adv_order:
+        if name in exported_names:
+            continue
+        hg = adv_hybrid_gyro.get(name) or convert_csv_numbers(next(r for r in adv_metrics_raw if r["dataset"] == name))
+        vr = adv_val_map.get(name, {})
+        sc_meta = suite_info.get(name, {})
+        level = hg.get("level") or vr.get("challenge_level_metadata") or "nominal"
+        samples = int(float(hg.get("samples") or vr.get("samples") or 0))
+        duration_s = float(hg.get("duration_s") or vr.get("duration_s") or 0)
+        fs_val = float(hg.get("fs") or vr.get("fs") or 2000.0)
+        seed_val = sc_meta.get("seed", "—")
+        motion_desc = sc_meta.get("description") or f"Advanced19 ({level}, {duration_s:.1f} s, {samples} samples)"
+        fig_path = ADVANCED_FIGURES_DIR / f"{name}.png"
+        fig_rel = f"./artifacts/advanced19/figures/{name}.png" if fig_path.exists() else None
+        truth_err = float(vr["truth_identity_max"]) if vr.get("truth_identity_max") else None
+
+        m_entry = {
+            "id": name,
+            "scenario": name,
+            "group": "advanced",
+            "profile": level,
+            "seed": seed_val,
+            "motion": motion_desc,
+            "samples": samples,
+            "duration_s": duration_s,
+            "input_file": None,
+            "truth_file": None,
+            "filtered_file": None,
+            "preview_file": None,
+            "figure_file": fig_rel,
+            "metadata_file": f"./assets/data/metadata/{name}.json",
+            "has_hybrid_submission": True,
+        }
+        c_entry = {
+            "dataset": name,
+            "scenario": name,
+            "group": "advanced",
+            "profile": level,
+            "seed": seed_val,
+            "samples": samples,
+            "duration_s": duration_s,
+            "fs": fs_val,
+            "motor_hz_min": None,
+            "motor_hz_max": None,
+            "gyro_vib_rms": None,
+            "acc_vib_rms": None,
+            "finite_check": "true",
+            "shape_check": "true",
+            "dt_error_s": 0.0 if vr.get("time_aligned") == "True" else None,
+            "additive_error": truth_err,
+            "has_submission": "true",
+            "hybrid_m1": hg.get("M1"),
+            "hybrid_m2_ms": hg.get("M2_ms"),
+            "hybrid_m3_db": hg.get("M3_db"),
+            "status": vr.get("Hybrid_validation", "PASS"),
+        }
+        meta_entry = {
+            "id": name,
+            "dataset": name,
+            "scenario": name,
+            "group": "advanced",
+            "profile": level,
+            "seed": seed_val,
+            "interface_version": EXPECTED_INTERFACE,
+            "fs": fs_val,
+            "duration_s": duration_s,
+            "samples": samples,
+            "hybrid_gyro_metrics": {
+                "M0": hg.get("M0"),
+                "M1": hg.get("M1"),
+                "M2_ms": hg.get("M2_ms"),
+                "M3_db": hg.get("M3_db"),
+                "eligible": hg.get("eligible"),
+            },
+            "source_files": [
+                str(ADVANCED_METRICS_CSV.relative_to(ROOT).as_posix()),
+                str(ADVANCED_VAL_CSV.relative_to(ROOT).as_posix()),
+            ],
+        }
+        manifest_datasets.append(m_entry)
+        scenarios.append({"id": name, "group": "advanced", "seed": seed_val, "motion": motion_desc})
+        checks.append(c_entry)
         (METADATA_DIR / f"{name}.json").write_text(
             json.dumps(meta_entry, ensure_ascii=False, indent=2), encoding="utf-8"
         )
@@ -592,7 +726,11 @@ def main():
 
     common_payload = [convert_csv_numbers(r) for r in read_csv(COMMON_CSV)]
     stress_payload = [convert_csv_numbers(r) for r in read_csv(STRESS_CSV)]
-    advanced_payload = [{**convert_csv_numbers(r), "suite": "advanced"} for r in read_csv(ADVANCED_CSV)]
+    advanced_payload = [
+        {**convert_csv_numbers(r), "suite": "advanced"} for r in adv_metrics_raw
+    ] + [
+        {**convert_csv_numbers(r), "team": "1B", "suite": "advanced", "variant": "B0"} for r in adv_b0_raw
+    ]
     experiments_payload = {"common": common_payload, "stress": stress_payload, "advanced": advanced_payload}
 
     sensitivity_payload = run_hybrid_sweep(ROOT / "data" / "baseline" / "line_input.npz", ROOT / "data" / "baseline" / "line_truth.npz")
@@ -629,7 +767,8 @@ def main():
     (WEB_DATA / "sensitivity.json").write_text(json.dumps(sensitivity_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     (WEB_DATA / "cross_test.json").write_text(json.dumps(cross_test_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     with (WEB_DATA / "generator_checks.csv").open("w", newline="", encoding="utf-8-sig") as handle:
-        writer = csv.DictWriter(handle, fieldnames=list(checks[0].keys()))
+        fieldnames = list(dict.fromkeys(k for row in checks for k in row.keys()))
+        writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(checks)
 

@@ -74,16 +74,58 @@
       "motion": "60 s mixture of aggressive maneuvers: straight, figure8, random, circle, yaw spin"
     },
     {
+      "id": "adv_hard_endurance_90s",
+      "group": "advanced",
+      "seed": 3002,
+      "motion": "90 s endurance flight, long calm legs between maneuvers; mild level plus RPM dropouts"
+    },
+    {
+      "id": "adv_hard_long_180s",
+      "group": "advanced",
+      "seed": 3003,
+      "motion": "180 s long endurance with varying conditions and aggressive segments"
+    },
+    {
+      "id": "adv_hard_transition_stress",
+      "group": "advanced",
+      "seed": 3005,
+      "motion": "120 s rapid transitions between hover, straight, circle, figure8, yaw_spin"
+    },
+    {
+      "id": "adv_medium_circle_tilt",
+      "group": "advanced",
+      "seed": 2002,
+      "motion": "38 s circles (3 turns, r=2 m) with conical tilt wobble (roll/pitch 90 deg apart) and altitude bobbing"
+    },
+    {
       "id": "adv_medium_coupled_motion",
       "group": "advanced",
       "seed": 2006,
       "motion": "32 s straight flight with coupled roll-pitch-yaw oscillation"
     },
     {
+      "id": "adv_medium_spiral_climb",
+      "group": "advanced",
+      "seed": 2003,
+      "motion": "40 s spiral climb 2 m, counter-clockwise then clockwise, with yaw wobble"
+    },
+    {
       "id": "adv_medium_straight_roll",
       "group": "advanced",
       "seed": 2001,
       "motion": "28 s straight flight 12 m with roll oscillation +/-15 deg at 1.2 Hz"
+    },
+    {
+      "id": "adv_medium_waypoints",
+      "group": "advanced",
+      "seed": 2004,
+      "motion": "35 s waypoint flight with multiple turns and altitude changes"
+    },
+    {
+      "id": "adv_medium_zigzag_long",
+      "group": "advanced",
+      "seed": 2005,
+      "motion": "45 s extended zigzag with varying lateral frequency"
     },
     {
       "id": "adv_none_hover",
@@ -96,6 +138,18 @@
       "group": "advanced",
       "seed": 1,
       "motion": "12 s straight flight without added disturbances"
+    },
+    {
+      "id": "motor_mismatch",
+      "group": "advanced",
+      "seed": 20261218,
+      "motion": "Segments: hover, figure8, hover"
+    },
+    {
+      "id": "adv_hard_max_300s",
+      "group": "advanced",
+      "seed": 3004,
+      "motion": "300 s maximum duration stress test with all maneuver types"
     }
   ],
   "profiles": [
@@ -258,7 +312,10 @@
       "filtered_file": "./assets/downloads/adv_easy_ascending_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_easy_ascending.json",
       "metadata_file": "./assets/data/metadata/adv_easy_ascending.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_easy_ascending.png",
+      "samples": 24001,
+      "duration_s": 12.0
     },
     {
       "id": "adv_easy_circle",
@@ -272,7 +329,10 @@
       "filtered_file": "./assets/downloads/adv_easy_circle_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_easy_circle.json",
       "metadata_file": "./assets/data/metadata/adv_easy_circle.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_easy_circle.png",
+      "samples": 30001,
+      "duration_s": 15.0
     },
     {
       "id": "adv_easy_hover",
@@ -286,7 +346,10 @@
       "filtered_file": "./assets/downloads/adv_easy_hover_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_easy_hover.json",
       "metadata_file": "./assets/data/metadata/adv_easy_hover.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_easy_hover.png",
+      "samples": 20001,
+      "duration_s": 10.0
     },
     {
       "id": "adv_easy_straight",
@@ -300,7 +363,10 @@
       "filtered_file": "./assets/downloads/adv_easy_straight_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_easy_straight.json",
       "metadata_file": "./assets/data/metadata/adv_easy_straight.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_easy_straight.png",
+      "samples": 24001,
+      "duration_s": 12.0
     },
     {
       "id": "adv_easy_zigzag",
@@ -314,7 +380,10 @@
       "filtered_file": "./assets/downloads/adv_easy_zigzag_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_easy_zigzag.json",
       "metadata_file": "./assets/data/metadata/adv_easy_zigzag.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_easy_zigzag.png",
+      "samples": 28001,
+      "duration_s": 14.0
     },
     {
       "id": "adv_hard_aggressive_mix",
@@ -328,7 +397,78 @@
       "filtered_file": "./assets/downloads/adv_hard_aggressive_mix_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_hard_aggressive_mix.json",
       "metadata_file": "./assets/data/metadata/adv_hard_aggressive_mix.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_hard_aggressive_mix.png",
+      "samples": 120001,
+      "duration_s": 60.0
+    },
+    {
+      "id": "adv_hard_endurance_90s",
+      "scenario": "adv_hard_endurance_90s",
+      "group": "advanced",
+      "profile": "mild",
+      "seed": 3002,
+      "motion": "90 s endurance flight, long calm legs between maneuvers; mild level plus RPM dropouts",
+      "input_file": "./assets/downloads/adv_hard_endurance_90s_input.npz",
+      "truth_file": "./assets/downloads/adv_hard_endurance_90s_truth.npz",
+      "filtered_file": null,
+      "preview_file": "./assets/data/preview/adv_hard_endurance_90s.json",
+      "metadata_file": "./assets/data/metadata/adv_hard_endurance_90s.json",
+      "has_hybrid_submission": false,
+      "figure_file": "./artifacts/advanced19/figures/adv_hard_endurance_90s.png",
+      "samples": 180001,
+      "duration_s": 90.0
+    },
+    {
+      "id": "adv_hard_long_180s",
+      "scenario": "adv_hard_long_180s",
+      "group": "advanced",
+      "profile": "medium",
+      "seed": 3003,
+      "motion": "180 s long endurance with varying conditions and aggressive segments",
+      "input_file": "./assets/downloads/adv_hard_long_180s_input.npz",
+      "truth_file": "./assets/downloads/adv_hard_long_180s_truth.npz",
+      "filtered_file": null,
+      "preview_file": "./assets/data/preview/adv_hard_long_180s.json",
+      "metadata_file": "./assets/data/metadata/adv_hard_long_180s.json",
+      "has_hybrid_submission": false,
+      "figure_file": "./artifacts/advanced19/figures/adv_hard_long_180s.png",
+      "samples": 340001,
+      "duration_s": 170.0
+    },
+    {
+      "id": "adv_hard_transition_stress",
+      "scenario": "adv_hard_transition_stress",
+      "group": "advanced",
+      "profile": "hard",
+      "seed": 3005,
+      "motion": "120 s rapid transitions between hover, straight, circle, figure8, yaw_spin",
+      "input_file": "./assets/downloads/adv_hard_transition_stress_input.npz",
+      "truth_file": "./assets/downloads/adv_hard_transition_stress_truth.npz",
+      "filtered_file": null,
+      "preview_file": "./assets/data/preview/adv_hard_transition_stress.json",
+      "metadata_file": "./assets/data/metadata/adv_hard_transition_stress.json",
+      "has_hybrid_submission": false,
+      "figure_file": "./artifacts/advanced19/figures/adv_hard_transition_stress.png",
+      "samples": 191801,
+      "duration_s": 95.9
+    },
+    {
+      "id": "adv_medium_circle_tilt",
+      "scenario": "adv_medium_circle_tilt",
+      "group": "advanced",
+      "profile": "medium",
+      "seed": 2002,
+      "motion": "38 s circles (3 turns, r=2 m) with conical tilt wobble (roll/pitch 90 deg apart) and altitude bobbing",
+      "input_file": "./assets/downloads/adv_medium_circle_tilt_input.npz",
+      "truth_file": "./assets/downloads/adv_medium_circle_tilt_truth.npz",
+      "filtered_file": null,
+      "preview_file": "./assets/data/preview/adv_medium_circle_tilt.json",
+      "metadata_file": "./assets/data/metadata/adv_medium_circle_tilt.json",
+      "has_hybrid_submission": false,
+      "figure_file": "./artifacts/advanced19/figures/adv_medium_circle_tilt.png",
+      "samples": 76001,
+      "duration_s": 38.0
     },
     {
       "id": "adv_medium_coupled_motion",
@@ -342,7 +482,27 @@
       "filtered_file": "./assets/downloads/adv_medium_coupled_motion_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_medium_coupled_motion.json",
       "metadata_file": "./assets/data/metadata/adv_medium_coupled_motion.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_medium_coupled_motion.png",
+      "samples": 63001,
+      "duration_s": 31.5
+    },
+    {
+      "id": "adv_medium_spiral_climb",
+      "scenario": "adv_medium_spiral_climb",
+      "group": "advanced",
+      "profile": "medium",
+      "seed": 2003,
+      "motion": "40 s spiral climb 2 m, counter-clockwise then clockwise, with yaw wobble",
+      "input_file": "./assets/downloads/adv_medium_spiral_climb_input.npz",
+      "truth_file": "./assets/downloads/adv_medium_spiral_climb_truth.npz",
+      "filtered_file": null,
+      "preview_file": "./assets/data/preview/adv_medium_spiral_climb.json",
+      "metadata_file": "./assets/data/metadata/adv_medium_spiral_climb.json",
+      "has_hybrid_submission": false,
+      "figure_file": "./artifacts/advanced19/figures/adv_medium_spiral_climb.png",
+      "samples": 79001,
+      "duration_s": 39.5
     },
     {
       "id": "adv_medium_straight_roll",
@@ -356,7 +516,44 @@
       "filtered_file": "./assets/downloads/adv_medium_straight_roll_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_medium_straight_roll.json",
       "metadata_file": "./assets/data/metadata/adv_medium_straight_roll.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_medium_straight_roll.png",
+      "samples": 56001,
+      "duration_s": 28.0
+    },
+    {
+      "id": "adv_medium_waypoints",
+      "scenario": "adv_medium_waypoints",
+      "group": "advanced",
+      "profile": "medium",
+      "seed": 2004,
+      "motion": "35 s waypoint flight with multiple turns and altitude changes",
+      "input_file": "./assets/downloads/adv_medium_waypoints_input.npz",
+      "truth_file": "./assets/downloads/adv_medium_waypoints_truth.npz",
+      "filtered_file": null,
+      "preview_file": "./assets/data/preview/adv_medium_waypoints.json",
+      "metadata_file": "./assets/data/metadata/adv_medium_waypoints.json",
+      "has_hybrid_submission": false,
+      "figure_file": "./artifacts/advanced19/figures/adv_medium_waypoints.png",
+      "samples": 70001,
+      "duration_s": 35.0
+    },
+    {
+      "id": "adv_medium_zigzag_long",
+      "scenario": "adv_medium_zigzag_long",
+      "group": "advanced",
+      "profile": "medium",
+      "seed": 2005,
+      "motion": "45 s extended zigzag with varying lateral frequency",
+      "input_file": "./assets/downloads/adv_medium_zigzag_long_input.npz",
+      "truth_file": "./assets/downloads/adv_medium_zigzag_long_truth.npz",
+      "filtered_file": null,
+      "preview_file": "./assets/data/preview/adv_medium_zigzag_long.json",
+      "metadata_file": "./assets/data/metadata/adv_medium_zigzag_long.json",
+      "has_hybrid_submission": false,
+      "figure_file": "./artifacts/advanced19/figures/adv_medium_zigzag_long.png",
+      "samples": 79001,
+      "duration_s": 39.5
     },
     {
       "id": "adv_none_hover",
@@ -370,7 +567,10 @@
       "filtered_file": "./assets/downloads/adv_none_hover_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_none_hover.json",
       "metadata_file": "./assets/data/metadata/adv_none_hover.json",
-      "has_hybrid_submission": true
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_none_hover.png",
+      "samples": 20001,
+      "duration_s": 10.0
     },
     {
       "id": "adv_none_straight",
@@ -384,6 +584,43 @@
       "filtered_file": "./assets/downloads/adv_none_straight_filtered_hybrid.npz",
       "preview_file": "./assets/data/preview/adv_none_straight.json",
       "metadata_file": "./assets/data/metadata/adv_none_straight.json",
+      "has_hybrid_submission": true,
+      "figure_file": "./artifacts/advanced19/figures/adv_none_straight.png",
+      "samples": 24001,
+      "duration_s": 12.0
+    },
+    {
+      "id": "motor_mismatch",
+      "scenario": "motor_mismatch",
+      "group": "advanced",
+      "profile": "nominal",
+      "seed": 20261218,
+      "motion": "Segments: hover, figure8, hover",
+      "input_file": "./assets/downloads/motor_mismatch_input.npz",
+      "truth_file": "./assets/downloads/motor_mismatch_truth.npz",
+      "filtered_file": null,
+      "preview_file": "./assets/data/preview/motor_mismatch.json",
+      "metadata_file": "./assets/data/metadata/motor_mismatch.json",
+      "has_hybrid_submission": false,
+      "figure_file": "./artifacts/advanced19/figures/motor_mismatch.png",
+      "samples": 28001,
+      "duration_s": 14.0
+    },
+    {
+      "id": "adv_hard_max_300s",
+      "scenario": "adv_hard_max_300s",
+      "group": "advanced",
+      "profile": "hard",
+      "seed": 3004,
+      "motion": "300 s maximum duration stress test with all maneuver types",
+      "samples": 513334,
+      "duration_s": 256.6665,
+      "input_file": null,
+      "truth_file": null,
+      "filtered_file": null,
+      "preview_file": null,
+      "figure_file": "./artifacts/advanced19/figures/adv_hard_max_300s.png",
+      "metadata_file": "./assets/data/metadata/adv_hard_max_300s.json",
       "has_hybrid_submission": true
     }
   ]

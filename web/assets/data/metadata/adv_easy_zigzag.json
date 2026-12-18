@@ -14,7 +14,7 @@
   "summary": {
     "duration_s": 14.0,
     "samples": 28001,
-    "sim_seconds": 12.0,
+    "sim_seconds": 16.1,
     "tracking_err_rms_m": 0.009890183301962433,
     "tracking_err_max_m": 0.02193107103067165,
     "motor_hz_min": 136.91457136355797,
@@ -26,8 +26,8 @@
     "speed_peak": 1.3389965913515933
   },
   "trajectory": {
-    "seed": 1004,
     "name": "adv_easy_zigzag",
+    "seed": 1004,
     "segments": [
       {
         "type": "hover",

@@ -14,7 +14,7 @@
   "summary": {
     "duration_s": 31.5,
     "samples": 63001,
-    "sim_seconds": 59.5,
+    "sim_seconds": 18.5,
     "tracking_err_rms_m": 0.01071986611472005,
     "tracking_err_max_m": 0.014302885082405417,
     "motor_hz_min": 142.28549182832808,
@@ -26,6 +26,8 @@
     "speed_peak": 0.9954182074711956
   },
   "trajectory": {
+    "name": "adv_medium_coupled_motion",
+    "seed": 2006,
     "segments": [
       {
         "type": "hover",
@@ -46,13 +48,11 @@
         "duration": 2.0
       }
     ],
-    "name": "adv_medium_coupled_motion",
     "start": [
       0,
       0,
       1.2
-    ],
-    "seed": 2006
+    ]
   },
   "submission_meta": {
     "team": "1B",

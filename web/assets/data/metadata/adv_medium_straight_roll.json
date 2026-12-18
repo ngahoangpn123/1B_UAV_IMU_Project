@@ -14,7 +14,7 @@
   "summary": {
     "duration_s": 28.0,
     "samples": 56001,
-    "sim_seconds": 22.4,
+    "sim_seconds": 25.7,
     "tracking_err_rms_m": 0.016121452056291345,
     "tracking_err_max_m": 0.01959707098943553,
     "motor_hz_min": 142.10251734506915,
@@ -26,6 +26,8 @@
     "speed_peak": 0.6939307115914266
   },
   "trajectory": {
+    "name": "adv_medium_straight_roll",
+    "seed": 2001,
     "segments": [
       {
         "type": "hover",
@@ -43,13 +45,11 @@
         "duration": 1.5
       }
     ],
-    "name": "adv_medium_straight_roll",
     "start": [
       0,
       0,
       1.0
-    ],
-    "seed": 2001
+    ]
   },
   "submission_meta": {
     "team": "1B",

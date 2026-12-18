@@ -14,7 +14,7 @@
   "summary": {
     "duration_s": 16.0,
     "samples": 32001,
-    "sim_seconds": 13.1,
+    "sim_seconds": 9.1,
     "tracking_err_rms_m": 0.0010872052410950458,
     "tracking_err_max_m": 0.0026741373761136954,
     "motor_hz_min": 145.3134404424128,

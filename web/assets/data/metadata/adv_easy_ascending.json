@@ -14,7 +14,7 @@
   "summary": {
     "duration_s": 12.0,
     "samples": 24001,
-    "sim_seconds": 10.1,
+    "sim_seconds": 7.1,
     "tracking_err_rms_m": 0.0007018679160269999,
     "tracking_err_max_m": 0.0015785677274058228,
     "motor_hz_min": 147.87624439699846,
@@ -26,8 +26,8 @@
     "speed_peak": 0.7479395565469882
   },
   "trajectory": {
-    "seed": 1005,
     "name": "adv_easy_ascending",
+    "seed": 1005,
     "segments": [
       {
         "type": "hover",

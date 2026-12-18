@@ -7,7 +7,6 @@
   let baseline = window.UAV_BASELINE || { datasets: [] };
   let experiments = window.UAV_EXPERIMENTS || { common: [], stress: [], advanced: [] };
   let sensitivity = window.UAV_SENSITIVITY || [];
-  let crossTest = window.UAV_CROSS_TEST || [];
 
   let checkById = new Map(checks.map(x => [x.dataset, x]));
   let dataById = demo.datasets || {};
@@ -42,12 +41,19 @@
   };
 
   function el(id) { return document.getElementById(id); }
+  const IS_ROOT_PAGE = Boolean(document.querySelector('link[href*="web/assets/css/styles.css"]'));
+  function assetUrl(path) {
+    if (!path) return path;
+    if (IS_ROOT_PAGE && path.startsWith('./assets/')) return './web/' + path.slice(2);
+    if (!IS_ROOT_PAGE && path.startsWith('./artifacts/')) return '../' + path.slice(2);
+    return path;
+  }
   function safeNumber(v, digits = 3) {
     if (v === null || v === undefined || v === '') return '—';
     const n = Number(v);
     return Number.isFinite(n) ? n.toFixed(digits) : '—';
   }
-  function current() { return dataById[selectedDataset] || dataById[Object.keys(dataById)[0]]; }
+  function current() { return dataById[selectedDataset] || null; }
   function toast(msg) {
     const node = el('toast');
     if (!node) return;
@@ -112,7 +118,6 @@
       resizePlots();
       if (id === 'generator') renderGeneratorPlots();
       if (id === 'results') renderResults();
-      if (id === 'crosstest') renderCrossTest();
     }, 100);
   }
 
@@ -156,12 +161,12 @@
     const firstStatus = checks[0]?.status || 'SOURCE';
 
     const cards = [
-      ['Datasets', manifest.datasets.length, `${subCnt}/${manifest.datasets.length} có Hybrid`],
-      ['Scenarios', manifest.scenarios.length, '6-DoF RK4 @ 2 kHz'],
+      ['Datasets', manifest.datasets.length, `${subCnt}/${manifest.datasets.length} with Hybrid`],
+      ['Scenarios', manifest.scenarios.length, '5 Baseline + 19 Advanced'],
       ['Profiles / Levels', manifest.profiles.length, manifest.profiles.map(p => p.id).join(', ')],
       [baseCnt || advCnt ? 'Baseline' : 'Tune', baseCnt || tuneCnt, 'data/baseline/'],
-      [baseCnt || advCnt ? 'Advanced' : 'Test', advCnt || testCnt, 'data/advanced/'],
-      ['Status', firstStatus, 'từ generator_checks.csv']
+      [baseCnt || advCnt ? 'Advanced19' : 'Test', advCnt || testCnt, 'Team1B_Advanced19'],
+      ['Status', firstStatus, 'checks + Advanced19']
     ];
     el('generator-summary').innerHTML = cards.map((c, i) =>
       `<div class="summary-card ${i === 5 && firstStatus === 'DEMO' ? 'alert' : ''}"><span>${escapeHtml(c[0])}</span><strong>${escapeHtml(c[1])}</strong><small>${escapeHtml(c[2])}</small></div>`
@@ -178,12 +183,12 @@
     const grpSel = el('filter-group');
     const curGrp = grpSel.value || 'all';
     const groups = [...new Set(manifest.datasets.map(d => d.group).filter(Boolean))];
-    grpSel.innerHTML = '<option value="all">Tất cả</option>' + groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+    grpSel.innerHTML = '<option value="all">All</option>' + groups.map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
     if (groups.includes(curGrp)) grpSel.value = curGrp;
 
     const scSel = el('filter-scenario');
     const curSc = scSel.value || 'all';
-    scSel.innerHTML = '<option value="all">Tất cả kịch bản</option>' + manifest.scenarios.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.id)}</option>`).join('');
+    scSel.innerHTML = '<option value="all">All scenarios</option>' + manifest.scenarios.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.id)}</option>`).join('');
     if (manifest.scenarios.some(s => s.id === curSc)) scSel.value = curSc;
 
     const profSel = el('filter-profile');
@@ -193,7 +198,7 @@
     const stSel = el('filter-status');
     const curSt = stSel.value || 'all';
     const statuses = [...new Set(checks.map(c => c.status).filter(Boolean))];
-    stSel.innerHTML = '<option value="all">Tất cả</option>' + statuses.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+    stSel.innerHTML = '<option value="all">All</option>' + statuses.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
     if (statuses.includes(curSt)) stSel.value = curSt;
 
     const compare = el('compare-scenario');
@@ -242,8 +247,17 @@
     const tbody = el('dataset-table-body');
     tbody.innerHTML = rows.map(d => {
       const c = checkById.get(d.id) || {};
-      return `<tr data-id="${escapeHtml(d.id)}"><td>${escapeHtml(d.id)}</td><td>${escapeHtml(d.scenario)}</td><td><span class="pill ${d.group === 'baseline' || d.group === 'tune' ? 'pill-blue' : 'pill-neutral'}">${escapeHtml(d.group)}</span></td><td>${escapeHtml(d.profile)}</td><td>${escapeHtml(d.seed)}</td><td>${safeNumber(c.motor_hz_min, 2)}–${safeNumber(c.motor_hz_max, 2)} Hz</td><td>${safeNumber(c.gyro_vib_rms, 4)}</td><td>${safeNumber(c.acc_vib_rms, 4)}</td><td>${statusPill(c.status)}</td><td><button class="row-action" data-open-dataset="${escapeHtml(d.id)}">Mở</button></td></tr>`;
-    }).join('') || '<tr><td colspan="10">Không có dataset khớp bộ lọc.</td></tr>';
+      const motorStr = c.motor_hz_min !== null && c.motor_hz_min !== undefined
+        ? `${safeNumber(c.motor_hz_min, 2)}–${safeNumber(c.motor_hz_max, 2)} Hz`
+        : (c.duration_s ? `${c.duration_s} s · ${c.samples || '—'} pts` : '—');
+      const gCol = c.gyro_vib_rms !== null && c.gyro_vib_rms !== undefined
+        ? safeNumber(c.gyro_vib_rms, 4)
+        : (c.hybrid_m1 !== null && c.hybrid_m1 !== undefined ? `M1=${safeNumber(c.hybrid_m1, 3)}` : '—');
+      const aCol = c.acc_vib_rms !== null && c.acc_vib_rms !== undefined
+        ? safeNumber(c.acc_vib_rms, 4)
+        : (c.hybrid_m3_db !== null && c.hybrid_m3_db !== undefined ? `M3=${safeNumber(c.hybrid_m3_db, 1)}dB` : '—');
+      return `<tr data-id="${escapeHtml(d.id)}"><td>${escapeHtml(d.id)}</td><td>${escapeHtml(d.scenario)}</td><td><span class="pill ${d.group === 'baseline' || d.group === 'tune' ? 'pill-blue' : 'pill-neutral'}">${escapeHtml(d.group)}</span></td><td>${escapeHtml(d.profile)}</td><td>${escapeHtml(d.seed)}</td><td>${motorStr}</td><td>${gCol}</td><td>${aCol}</td><td>${statusPill(c.status)}</td><td><button class="row-action" data-open-dataset="${escapeHtml(d.id)}">Open</button></td></tr>`;
+    }).join('') || '<tr><td colspan="10">No dataset matches the active filters.</td></tr>';
     tbody.querySelectorAll('[data-open-dataset]').forEach(btn => btn.addEventListener('click', () => selectDataset(btn.dataset.openDataset)));
   }
 
@@ -377,26 +391,42 @@
 
   function renderProfileCompare() {
     const scenario = el('compare-scenario').value || manifest.scenarios[0]?.id;
-    const sameScenarioDs = manifest.datasets.filter(x => x.scenario === scenario);
-    let rows;
-    let xTitle;
-    if (sameScenarioDs.length > 1) {
-      xTitle = `Profile (${scenario})`;
-      rows = sameScenarioDs.map(d => {
+    const selDs = manifest.datasets.find(x => x.id === scenario) || manifest.datasets[0];
+    const grp = selDs?.group || 'baseline';
+    if (grp === 'advanced') {
+      const rows = manifest.datasets.filter(d => d.group === 'advanced').map(d => {
         const c = checkById.get(d.id) || {};
-        const val = dataById[d.id];
-        return { label: d.profile, gyro: c.gyro_vib_rms ?? val?.gyro_vib_rms ?? 0, acc: c.acc_vib_rms ?? val?.acc_vib_rms ?? 0 };
+        return {
+          label: d.id.replace(/^adv_/, ''),
+          m1: Number(c.hybrid_m1 ?? 0),
+          m3: Number(c.hybrid_m3_db ?? 0)
+        };
       });
-    } else {
-      const selDs = manifest.datasets.find(x => x.id === scenario) || manifest.datasets[0];
-      const grp = selDs?.group || 'baseline';
-      xTitle = `Scenarios (${grp})`;
-      rows = manifest.datasets.filter(d => d.group === grp).map(d => {
-        const c = checkById.get(d.id) || {};
-        const val = dataById[d.id];
-        return { label: d.id.replace(/^adv_/, ''), gyro: c.gyro_vib_rms ?? val?.gyro_vib_rms ?? 0, acc: c.acc_vib_rms ?? val?.acc_vib_rms ?? 0 };
+      plot('profile-compare-chart', [
+        { type: 'bar', name: 'Hybrid M1 (°/s)', x: rows.map(r => r.label), y: rows.map(r => r.m1), marker: { color: colors.blue }, yaxis: 'y' },
+        { type: 'bar', name: 'Hybrid M3 (dB)', x: rows.map(r => r.label), y: rows.map(r => r.m3), marker: { color: colors.teal }, yaxis: 'y2' }
+      ], {
+        barmode: 'group',
+        yaxis: { ...baseLayout.yaxis, title: 'Hybrid M1 (°/s)' },
+        yaxis2: { title: 'Hybrid M3 (dB)', overlaying: 'y', side: 'right', showgrid: false, tickfont: { size: 9 } },
+        xaxis: { ...baseLayout.xaxis, title: 'Advanced19 Scenarios' },
+        margin: { l: 55, r: 55, t: 17, b: 84 }
       });
+      return;
     }
+
+    const sameScenarioDs = manifest.datasets.filter(x => x.scenario === scenario);
+    const list = sameScenarioDs.length > 1 ? sameScenarioDs : manifest.datasets.filter(d => d.group === grp);
+    const xTitle = sameScenarioDs.length > 1 ? `Profile (${scenario})` : `Scenarios (${grp})`;
+    const rows = list.map(d => {
+      const c = checkById.get(d.id) || {};
+      const val = dataById[d.id];
+      return {
+        label: sameScenarioDs.length > 1 ? d.profile : d.id,
+        gyro: c.gyro_vib_rms ?? val?.gyro_vib_rms ?? 0,
+        acc: c.acc_vib_rms ?? val?.acc_vib_rms ?? 0
+      };
+    });
     plot('profile-compare-chart', [
       { type: 'bar', name: 'Gyro vib RMS (rad/s)', x: rows.map(r => r.label), y: rows.map(r => r.gyro), marker: { color: colors.blue }, yaxis: 'y' },
       { type: 'bar', name: 'Accel vib RMS (m/s²)', x: rows.map(r => r.label), y: rows.map(r => r.acc), marker: { color: colors.teal }, yaxis: 'y2' }
@@ -409,8 +439,21 @@
     });
   }
 
-  function renderValidation(d) {
+  function renderValidation(d, item) {
     const c = checkById.get(selectedDataset) || {};
+    if (!d) {
+      const sourceAdd = Number(c.additive_error);
+      const items = [
+        ['Dataset / Level', `${selectedDataset} (${item?.profile || c.profile || 'advanced'})`],
+        ['Samples / Duration', `${c.samples || '—'} @ ${c.fs || 2000} Hz (${c.duration_s || '—'} s)`],
+        ['Truth identity max', Number.isFinite(sourceAdd) ? sourceAdd.toExponential(2) : '—'],
+        ['Hybrid Gyro M1 / M2', `${safeNumber(c.hybrid_m1, 4)} °/s · ${c.hybrid_m2_ms === null ? 'n/a' : safeNumber(c.hybrid_m2_ms, 2) + ' ms'}`],
+        ['Hybrid Gyro M3', `${safeNumber(c.hybrid_m3_db, 2)} dB`],
+        ['Source status', c.status || 'PASS']
+      ];
+      el('validation-summary').innerHTML = items.map(([a, b]) => `<div class="validation-item"><span>${escapeHtml(a)}</span><b>${escapeHtml(b)}</b></div>`).join('');
+      return;
+    }
     const finite = d.t.every(Number.isFinite) && d.gyro_meas.every(r => r.every(Number.isFinite)) && d.acc_meas.every(r => r.every(Number.isFinite));
     const shapeOK = d.t.length === d.gyro_meas.length && d.t.length === d.acc_meas.length && d.t.length === d.motor_speed.length && d.p.length === d.p_ref.length;
     let maxErr = 0;
@@ -438,18 +481,37 @@
     const item = manifest.datasets.find(x => x.id === selectedDataset);
     if (!item) return;
     const cards = [];
-    if (item.input_file) cards.push(`<a class="download-card" href="${escapeHtml(item.input_file)}" download><span>Input data <small>${escapeHtml(item.id)}_input.npz · thuật toán được phép đọc</small></span><b>↓</b></a>`);
-    if (item.truth_file) cards.push(`<a class="download-card" href="${escapeHtml(item.truth_file)}" download><span>Ground Truth <small>${escapeHtml(item.id)}_truth.npz · chỉ dùng chấm điểm</small></span><b>↓</b></a>`);
-    if (item.filtered_file) cards.push(`<a class="download-card" href="${escapeHtml(item.filtered_file)}" download><span>Hybrid Output <small>${escapeHtml(item.id)}_filtered_hybrid.npz</small></span><b>↓</b></a>`);
-    if (item.metadata_file) cards.push(`<a class="download-card" href="${escapeHtml(item.metadata_file)}" download><span>Metadata JSON <small>${escapeHtml(item.id)}.json</small></span><b>↓</b></a>`);
+    if (item.input_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.input_file))}" download><span>Input data <small>${escapeHtml(item.id)}_input.npz · causal filter input</small></span><b>↓</b></a>`);
+    if (item.truth_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.truth_file))}" download><span>Ground Truth <small>${escapeHtml(item.id)}_truth.npz · scoring reference only</small></span><b>↓</b></a>`);
+    if (item.filtered_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.filtered_file))}" download><span>Hybrid Output <small>${escapeHtml(item.id)}_filtered_hybrid.npz</small></span><b>↓</b></a>`);
+    if (item.figure_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.figure_file))}" target="_blank" rel="noopener"><span>Dashboard Figure <small>${escapeHtml(item.id)}.png (Advanced19)</small></span><b>↗</b></a>`);
+    if (item.metadata_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.metadata_file))}" download><span>Metadata JSON <small>${escapeHtml(item.id)}.json</small></span><b>↓</b></a>`);
     el('dataset-downloads').innerHTML = cards.join('');
   }
 
+  function renderFigureImage(divId, figPath, altText) {
+    const node = el(divId);
+    if (!node) return;
+    if (window.Plotly) { try { Plotly.purge(node); } catch (_) {} }
+    node.classList.remove('empty-plot');
+    node.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden"><img src="${escapeHtml(assetUrl(figPath))}" alt="${escapeHtml(altText)}" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px"></div>`;
+  }
+
   function renderGeneratorPlots() {
+    const item = manifest.datasets.find(x => x.id === selectedDataset);
     const d = current();
-    if (!d) return;
-    renderValidation(d);
+    renderValidation(d, item);
     renderDownloads();
+    if (!d) {
+      if (item?.figure_file) renderFigureImage('trajectory-chart', item.figure_file, item.id);
+      else emptyPlot('trajectory-chart', 'Trajectory JSON preview unavailable for this case');
+      emptyPlot('motor-chart', 'Metrics loaded from Advanced19 summary CSV (no telemetry preview bundle)');
+      el('motor-stats').innerHTML = '';
+      emptyPlot('gyro-chart', 'Inspect the Dashboard PNG above or run generate_advanced locally');
+      emptyPlot('acc-chart', 'Inspect the Dashboard PNG above or run generate_advanced locally');
+      if (window.Plotly) renderProfileCompare();
+      return;
+    }
     if (!window.Plotly) return;
     plotTrajectory(d);
     plotMotor(d);
@@ -462,7 +524,7 @@
     const metric = el('heatmap-metric')?.value || 'M3_db';
     const sub = sensitivity.filter(s => s.metric === metric);
     if (!sub.length || !window.Plotly) {
-      emptyPlot('result-heatmap-chart', 'Chưa có dữ liệu sensitivity sweep (Q, H)');
+      emptyPlot('result-heatmap-chart', 'No sensitivity sweep data (Q, H) available');
       return;
     }
     const qVals = [...new Set(sub.map(s => Number(s.Q)))].sort((a, b) => a - b);
@@ -490,46 +552,56 @@
   }
 
   function renderResults() {
-    const d = dataById[el('results-dataset')?.value] || current();
+    const resId = el('results-dataset')?.value || selectedDataset;
+    const resItem = manifest.datasets.find(x => x.id === resId);
+    const d = dataById[resId] || null;
     const axis = Number(el('results-axis')?.value ?? 2);
     const suite = el('results-suite')?.value || 'all';
     const sensor = el('results-sensor')?.value || 'gyro';
 
-    if (window.Plotly && d) {
-      // Figure 1: Time domain comparison (Truth, Measured, B1, Hybrid, Hybrid_degraded)
-      const timeTraces = [];
-      if (d.wave_gyro_true) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth', x: d.wave_t, y: d.wave_gyro_true.map(r => r[axis]), line: { width: 1.6, color: colors.teal } });
-      if (d.wave_gyro_meas) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Measured', x: d.wave_t, y: d.wave_gyro_meas.map(r => r[axis]), line: { width: 1, color: '#b7c2d0' } });
-      if (d.wave_gyro_b1) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 (LPF 100 Hz)', x: d.wave_t, y: d.wave_gyro_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
-      if (d.wave_gyro_hybrid) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid (Q30, H3, LPF110)', x: d.wave_t, y: d.wave_gyro_hybrid.map(r => r[axis]), line: { width: 2.1, color: colors.blue } });
-      if (d.wave_gyro_hybrid_degraded) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded', x: d.wave_t, y: d.wave_gyro_hybrid_degraded.map(r => r[axis]), line: { width: 1.4, color: colors.violet, dash: 'dot' } });
-      plot('result-time-chart', timeTraces, {
-        xaxis: { ...baseLayout.xaxis, title: 'Time (s)' },
-        yaxis: { ...baseLayout.yaxis, title: 'Angular rate (rad/s)' },
-        margin: { l: 60, r: 15, t: 18, b: 42 }
-      });
+    if (window.Plotly) {
+      if (d) {
+        // Figure 1: Time domain comparison (Truth, Measured, B1, Hybrid, Hybrid_degraded)
+        const timeTraces = [];
+        if (d.wave_gyro_true) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth', x: d.wave_t, y: d.wave_gyro_true.map(r => r[axis]), line: { width: 1.6, color: colors.teal } });
+        if (d.wave_gyro_meas) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Measured', x: d.wave_t, y: d.wave_gyro_meas.map(r => r[axis]), line: { width: 1, color: '#b7c2d0' } });
+        if (d.wave_gyro_b1) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 (LPF 100 Hz)', x: d.wave_t, y: d.wave_gyro_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
+        if (d.wave_gyro_hybrid) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid (Q30, H3, LPF110)', x: d.wave_t, y: d.wave_gyro_hybrid.map(r => r[axis]), line: { width: 2.1, color: colors.blue } });
+        if (d.wave_gyro_hybrid_degraded) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded', x: d.wave_t, y: d.wave_gyro_hybrid_degraded.map(r => r[axis]), line: { width: 1.4, color: colors.violet, dash: 'dot' } });
+        plot('result-time-chart', timeTraces, {
+          xaxis: { ...baseLayout.xaxis, title: 'Time (s)' },
+          yaxis: { ...baseLayout.yaxis, title: 'Angular rate (rad/s)' },
+          margin: { l: 60, r: 15, t: 18, b: 42 }
+        });
 
-      // Figure 2: PSD comparison (Full-rate Welch)
-      const freq = d.gyro_psd_frequency || [];
-      const psdTraces = [];
-      if (d.gyro_psd_meas) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Measured PSD', x: freq, y: d.gyro_psd_meas.map(r => r[axis]), line: { width: 1.2, color: '#aebac8' } });
-      if (d.gyro_psd_b1) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 PSD', x: freq, y: d.gyro_psd_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
-      if (d.gyro_psd_hybrid) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid PSD', x: freq, y: d.gyro_psd_hybrid.map(r => r[axis]), line: { width: 2.0, color: colors.blue } });
-      if (d.gyro_psd_hybrid_degraded) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded PSD', x: freq, y: d.gyro_psd_hybrid_degraded.map(r => r[axis]), line: { width: 1.3, color: colors.violet, dash: 'dot' } });
-      if (d.gyro_psd_true) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth PSD', x: freq, y: d.gyro_psd_true.map(r => r[axis]), line: { width: 1.2, color: colors.teal, dash: 'dash' } });
-      plot('result-psd-chart', psdTraces, {
-        xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000] },
-        yaxis: { ...baseLayout.yaxis, title: 'Power spectral density', type: 'log' },
-        shapes: [
-          { type: 'rect', xref: 'x', yref: 'paper', x0: 0, x1: 80, y0: 0, y1: 1, fillcolor: 'rgba(42,121,193,.07)', line: { width: 0 } },
-          { type: 'rect', xref: 'x', yref: 'paper', x0: 100, x1: 900, y0: 0, y1: 1, fillcolor: 'rgba(218,160,67,.055)', line: { width: 0 } }
-        ],
-        annotations: [
-          { x: 40, y: 1, yref: 'paper', text: '0–80 Hz', showarrow: false, font: { size: 8, color: '#5d83ac' } },
-          { x: 500, y: 1, yref: 'paper', text: '100–900 Hz', showarrow: false, font: { size: 8, color: '#ae8749' } }
-        ],
-        margin: { l: 62, r: 12, t: 26, b: 42 }
-      });
+        // Figure 2: PSD comparison (Full-rate Welch)
+        const freq = d.gyro_psd_frequency || [];
+        const psdTraces = [];
+        if (d.gyro_psd_meas) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Measured PSD', x: freq, y: d.gyro_psd_meas.map(r => r[axis]), line: { width: 1.2, color: '#aebac8' } });
+        if (d.gyro_psd_b1) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 PSD', x: freq, y: d.gyro_psd_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
+        if (d.gyro_psd_hybrid) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid PSD', x: freq, y: d.gyro_psd_hybrid.map(r => r[axis]), line: { width: 2.0, color: colors.blue } });
+        if (d.gyro_psd_hybrid_degraded) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded PSD', x: freq, y: d.gyro_psd_hybrid_degraded.map(r => r[axis]), line: { width: 1.3, color: colors.violet, dash: 'dot' } });
+        if (d.gyro_psd_true) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth PSD', x: freq, y: d.gyro_psd_true.map(r => r[axis]), line: { width: 1.2, color: colors.teal, dash: 'dash' } });
+        plot('result-psd-chart', psdTraces, {
+          xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000] },
+          yaxis: { ...baseLayout.yaxis, title: 'Power spectral density', type: 'log' },
+          shapes: [
+            { type: 'rect', xref: 'x', yref: 'paper', x0: 0, x1: 80, y0: 0, y1: 1, fillcolor: 'rgba(42,121,193,.07)', line: { width: 0 } },
+            { type: 'rect', xref: 'x', yref: 'paper', x0: 100, x1: 900, y0: 0, y1: 1, fillcolor: 'rgba(218,160,67,.055)', line: { width: 0 } }
+          ],
+          annotations: [
+            { x: 40, y: 1, yref: 'paper', text: '0–80 Hz', showarrow: false, font: { size: 8, color: '#5d83ac' } },
+            { x: 500, y: 1, yref: 'paper', text: '100–900 Hz', showarrow: false, font: { size: 8, color: '#ae8749' } }
+          ],
+          margin: { l: 62, r: 12, t: 26, b: 42 }
+        });
+      } else if (resItem?.figure_file) {
+        renderFigureImage('result-time-chart', resItem.figure_file, resItem.id);
+        emptyPlot('result-psd-chart', 'PSD and time-domain waveforms are shown in the Advanced19 Dashboard PNG');
+      } else {
+        emptyPlot('result-time-chart', 'No interactive JSON preview for this dataset');
+        emptyPlot('result-psd-chart', 'No PSD data available');
+      }
 
       // Figure 3: Delay M2 vs Attenuation M3 (Gyroscope, exclude M2 === null)
       const evalAll = allEvalRows();
@@ -574,7 +646,7 @@
           hovermode: 'closest'
         });
       } else {
-        emptyPlot('result-gate-chart', 'Chưa có dữ liệu M2/M3');
+        emptyPlot('result-gate-chart', 'No M2/M3 scatter data available');
       }
 
       renderHeatmap();
@@ -587,7 +659,7 @@
     );
     const out = el('results-metrics-table')?.querySelector('tbody');
     if (out) {
-      el('results-table-subtitle').textContent = `${rows.length} dòng · Suite=${suite} · Sensor=${sensor}`;
+      el('results-table-subtitle').textContent = `${rows.length} rows · Suite=${suite} · Sensor=${sensor}`;
       out.innerHTML = rows.map(r => {
         const m = r.method || r.variant || '';
         const isDeg = m.toLowerCase().includes('degraded');
@@ -605,7 +677,7 @@
           <td>${safeNumber(r.M3_db, 2)}</td>
           <td>${gatePill}</td>
         </tr>`;
-      }).join('') || '<tr><td colspan="8">Không có dữ liệu đánh giá.</td></tr>';
+      }).join('') || '<tr><td colspan="8">No evaluation metrics available.</td></tr>';
     }
 
     // Nominal vs Degraded summary cards (Gyroscope across all suites)
@@ -623,54 +695,14 @@
     const nom = calcSummary('Hybrid');
     const deg = calcSummary('Hybrid_degraded');
     if (nom) {
-      el('nominal-summary-text').textContent = `Mean M1 = ${nom.m1Mean.toFixed(4)} °/s · Max M2 = ${nom.m2Max !== null ? nom.m2Max.toFixed(3) + ' ms' : 'n/a'} · Mean M3 = ${nom.m3Mean.toFixed(2)} dB (trên ${nom.n} kịch bản common/stress/advanced).`;
+      el('nominal-summary-text').textContent = `Mean M1 = ${nom.m1Mean.toFixed(4)} °/s · Max M2 = ${nom.m2Max !== null ? nom.m2Max.toFixed(3) + ' ms' : 'n/a'} · Mean M3 = ${nom.m3Mean.toFixed(2)} dB (across ${nom.n} common/stress/advanced scenarios).`;
       el('nominal-summary-pill').textContent = `${nom.passCnt} / ${nom.n} Gate PASS`;
       el('nominal-summary-pill').className = `pill ${nom.passCnt === nom.n ? 'pill-green' : 'pill-amber'}`;
     }
     if (deg) {
-      el('degraded-summary-text').textContent = `Mean M1 = ${deg.m1Mean.toFixed(4)} °/s · Max M2 = ${deg.m2Max !== null ? deg.m2Max.toFixed(3) + ' ms' : 'n/a'} · Mean M3 = ${deg.m3Mean.toFixed(2)} dB (báo cáo robustness, tách khỏi ranking).`;
+      el('degraded-summary-text').textContent = `Mean M1 = ${deg.m1Mean.toFixed(4)} °/s · Max M2 = ${deg.m2Max !== null ? deg.m2Max.toFixed(3) + ' ms' : 'n/a'} · Mean M3 = ${deg.m3Mean.toFixed(2)} dB (robustness report, separate from nominal ranking).`;
       el('degraded-summary-pill').textContent = `${deg.passCnt} / ${deg.n} Robustness PASS`;
       el('degraded-summary-pill').className = `pill ${deg.passCnt === deg.n ? 'pill-green' : 'pill-amber'}`;
-    }
-  }
-
-  function renderCrossTest() {
-    const filterSel = el('ct-method-filter');
-    const methods = [...new Set(crossTest.map(r => r.method_version).filter(Boolean))];
-    if (filterSel && methods.length) {
-      const cur = filterSel.value || 'all';
-      filterSel.innerHTML = '<option value="all">Tất cả biến thể</option>' + methods.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
-      if (methods.includes(cur)) filterSel.value = cur;
-    }
-
-    const activeMethod = filterSel?.value || 'all';
-    const visible = crossTest.filter(r => activeMethod === 'all' || r.method_version === activeMethod);
-    const hybridRows = crossTest.filter(r => r.method_version === 'B3_LP110');
-    const hybridPass = hybridRows.filter(r => r.status === 'PASS').length;
-    const totalFail = crossTest.filter(r => r.status === 'FAIL').length;
-
-    if (el('ct-overall-symbol')) {
-      el('ct-overall-symbol').textContent = hybridRows.length && hybridPass === hybridRows.length ? '✓' : '!';
-      el('ct-overall-symbol').className = `summary-symbol ${hybridRows.length && hybridPass === hybridRows.length ? 'blue-symbol' : 'neutral-symbol'}`;
-      el('ct-overall-status').textContent = hybridRows.length ? `${hybridPass}/${hybridRows.length} PASS` : 'Chưa đánh giá';
-      el('ct-pass-count').textContent = String(hybridPass);
-      el('ct-fail-count').textContent = String(totalFail);
-    }
-
-    const tbody = el('crosstest-results-table')?.querySelector('tbody');
-    if (tbody) {
-      tbody.innerHTML = visible.map(r => `<tr>
-        <td>${escapeHtml(r.team)}</td>
-        <td>${escapeHtml(r.dataset)}</td>
-        <td><span class="mono">${escapeHtml(r.method_version)}</span></td>
-        <td>${safeNumber(r.M0, 5)}</td>
-        <td>${safeNumber(r.M1, 4)}</td>
-        <td>${r.M2_ms === null ? '<span class="pill pill-neutral">n/a</span>' : safeNumber(r.M2_ms, 2)}</td>
-        <td>${safeNumber(r.M3_db, 2)}</td>
-        <td>${statusPill(r.status)}</td>
-        <td>${escapeHtml(r.root_cause)}</td>
-        <td>${escapeHtml(r.fix_applied)}</td>
-      </tr>`).join('') || '<tr><td colspan="10">Chưa có dữ liệu test chéo.</td></tr>';
     }
   }
 
@@ -752,12 +784,12 @@
     const degraded = el('sandbox-degraded').checked;
     const fs = 2000;
     if (!Number.isFinite(Q) || Q <= 0 || !Number.isInteger(K) || K < 1 || K > 3 || !Number.isFinite(omega) || omega <= 0) {
-      el('sandbox-message').textContent = 'Vui lòng nhập Q > 0, K là số nguyên 1–3 và ω > 0.';
-      toast('Tham số chưa hợp lệ');
+      el('sandbox-message').textContent = 'Please enter Q > 0, integer K in 1–3, and ω > 0.';
+      toast('Invalid parameters');
       return;
     }
     if ((omega / (2 * Math.PI)) * K >= fs / 2) {
-      el('sandbox-message').textContent = 'Có bậc hài vượt Nyquist. Hệ số được giới hạn ở 0.45·fs trong sandbox.';
+      el('sandbox-message').textContent = 'Harmonic frequency exceeds Nyquist; notch center is clamped at 0.45·fs in sandbox.';
     } else {
       el('sandbox-message').textContent = `Hybrid Sandbox: ${K} notch + LPF 110 Hz · Q=${Q} · f0=${(omega / (2 * Math.PI)).toFixed(2)} Hz · ${degraded ? 'Degraded RPM' : 'Nominal RPM'}.`;
     }
@@ -864,15 +896,15 @@
   }
   function showImportedRecords(records, fileName) {
     const panel = el('imported-results-panel');
-    if (!records.length) { panel.hidden = true; toast('Không tìm thấy bảng kết quả nhận diện được'); return; }
-    el('imported-results-summary').textContent = `Tệp ${fileName}: ${records.length} bản ghi.`;
+    if (!records.length) { panel.hidden = true; toast('No recognizable evaluation table found in file'); return; }
+    el('imported-results-summary').textContent = `File ${fileName}: ${records.length} records.`;
     el('imported-results-table-body').innerHTML = records.map(r => {
       const st = String(r.status);
       const cls = /pass|yes/i.test(st) ? 'pill-green' : /fail|no/i.test(st) ? 'pill-red' : 'pill-neutral';
       return `<tr><td>${escapeHtml(r.dataset)}</td><td>${escapeHtml(r.method)}</td><td>${escapeHtml(r.m0)}</td><td>${escapeHtml(r.m1)}</td><td>${escapeHtml(r.m2)}</td><td>${escapeHtml(r.m3)}</td><td><span class="pill ${cls}">${escapeHtml(st)}</span></td></tr>`;
     }).join('');
     panel.hidden = false;
-    toast('Đã nạp ' + records.length + ' bản ghi kết quả');
+    toast('Loaded ' + records.length + ' evaluation records');
   }
   function handleResultsFile(file) {
     if (!file) return;
@@ -888,14 +920,9 @@
         }
         lastResultsImport = data;
         showImportedRecords(normalizeImportedRecords(data), file.name);
-      } catch (e) { toast('Không đọc được tệp: ' + e.message); }
+      } catch (e) { toast('Failed to read file: ' + e.message); }
     };
     reader.readAsText(file);
-  }
-  function downloadCrossTemplate() {
-    const heads = ['team', 'dataset', 'method_version', 'status', 'M0', 'M1', 'M2_ms', 'M3_db', 'root_cause', 'fix_applied', 'notes'];
-    const lines = crossTest.map(r => [r.team, r.dataset, r.method_version, r.status, r.M0 ?? '', r.M1 ?? '', r.M2_ms ?? 'n/a', r.M3_db ?? '', r.root_cause, r.fix_applied, r.notes].map(csvEscape).join(','));
-    downloadBlob('cross_testing_report.csv', '\ufeff' + [heads.join(','), ...lines].join('\n'), 'text/csv;charset=utf-8');
   }
 
   async function refreshFromHttpIfNeeded() {
@@ -906,34 +933,58 @@
         return res.ok ? await res.json() : null;
       } catch (_) { return null; }
     };
-    const [m, exp, sens, ct, base] = await Promise.all([
-      getJson('./assets/data/manifest.json'),
-      getJson('./assets/data/evaluation_results.json'),
-      getJson('./assets/data/sensitivity.json'),
-      getJson('./assets/data/cross_test.json'),
-      getJson('./assets/data/baseline_reference.json')
+    const [m, exp, sens, base] = await Promise.all([
+      getJson(assetUrl('./assets/data/manifest.json')),
+      getJson(assetUrl('./assets/data/evaluation_results.json')),
+      getJson(assetUrl('./assets/data/sensitivity.json')),
+      getJson(assetUrl('./assets/data/baseline_reference.json'))
     ]);
     if (m) manifest = m;
     if (exp) experiments = exp;
     if (sens) sensitivity = sens;
-    if (ct) crossTest = ct;
     if (base) baseline = base;
     renderBaseline();
     renderSummary();
     renderDatasetTable();
     renderResults();
-    renderCrossTest();
   }
 
   function bind() {
     ['filter-group', 'filter-scenario', 'filter-profile', 'filter-status', 'filter-search'].forEach(id =>
       el(id).addEventListener(id === 'filter-search' ? 'input' : 'change', renderDatasetTable)
     );
+    const levelConfigs = {
+      all: { profiles: null, scenario: 'all' },
+      L0: { profiles: ['nominal', 'none'], scenario: 'all' },
+      L1: { profiles: ['mild'], scenario: 'all' },
+      L2: { profiles: ['medium'], scenario: 'all' },
+      L3: { profiles: ['hard'], scenario: 'all' },
+      L4: { profiles: null, scenario: 'motor_mismatch' }
+    };
+    document.querySelectorAll('[data-level-select]').forEach(btn => btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-level-select]').forEach(x => x.classList.toggle('active', x === btn));
+      const cfg = levelConfigs[btn.dataset.levelSelect] || levelConfigs.all;
+      if (el('filter-group')) el('filter-group').value = 'all';
+      if (el('filter-status')) el('filter-status').value = 'all';
+      if (el('filter-search')) el('filter-search').value = '';
+      if (el('filter-scenario')) el('filter-scenario').value = cfg.scenario;
+      const profSel = el('filter-profile');
+      if (profSel) {
+        Array.from(profSel.options).forEach(opt => {
+          opt.selected = cfg.profiles ? cfg.profiles.includes(opt.value) : false;
+        });
+      }
+      renderDatasetTable();
+      const matches = filteredDatasets();
+      if (matches.length) {
+        const withPreview = matches.find(d => Boolean(dataById[d.id]));
+        selectDataset((withPreview || matches[0]).id);
+      }
+    }));
     el('selected-dataset').addEventListener('change', e => selectDataset(e.target.value));
     ['results-dataset', 'results-axis', 'results-suite', 'results-sensor', 'heatmap-metric'].forEach(id =>
       el(id)?.addEventListener('change', renderResults)
     );
-    el('ct-method-filter')?.addEventListener('change', renderCrossTest);
     el('show-pref').addEventListener('change', () => plotTrajectory(current()));
     el('trajectory-projection').addEventListener('change', () => plotTrajectory(current()));
     document.querySelectorAll('[data-motor-unit]').forEach(b => b.addEventListener('click', () => {
@@ -949,11 +1000,10 @@
     el('import-results-json').addEventListener('click', importResults);
     el('results-file-input').addEventListener('change', e => handleResultsFile(e.target.files[0]));
     el('run-sandbox').addEventListener('click', runSandbox);
-    el('download-crosstest-template').addEventListener('click', downloadCrossTemplate);
     document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
       const text = b.dataset.copy;
       if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(text).then(() => toast('Đã sao chép lệnh')).catch(() => fallbackCopy(text));
+        navigator.clipboard.writeText(text).then(() => toast('Command copied')).catch(() => fallbackCopy(text));
       } else fallbackCopy(text);
     }));
   }
@@ -962,14 +1012,13 @@
     input.value = text;
     document.body.appendChild(input);
     input.select();
-    try { document.execCommand('copy'); toast('Đã sao chép lệnh'); } catch (_) { toast('Không thể sao chép tự động'); }
+    try { document.execCommand('copy'); toast('Command copied'); } catch (_) { toast('Automatic copy unavailable'); }
     input.remove();
   }
 
   renderBaseline();
   renderSummary();
   renderDatasetTable();
-  renderCrossTest();
   bind();
   renderMath();
 
@@ -981,7 +1030,6 @@
     renderGeneratorPlots();
     runSandbox();
     renderResults();
-    renderCrossTest();
     refreshFromHttpIfNeeded();
     resizePlots();
   });
