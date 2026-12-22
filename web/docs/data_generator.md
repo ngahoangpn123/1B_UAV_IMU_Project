@@ -1,71 +1,38 @@
-# Data Generator — UAV-IMU
+# Data Generator — UAV-IMU (6-DOF)
 
-> **Bản nháp cho website.** Phần dữ liệu trong `assets/data/` là bộ dữ liệu tổng hợp phục vụ kiểm tra giao diện, không phải dữ liệu sinh chính thức từ UAV hoặc generator thật.
+Tài liệu đồng bộ trực tiếp với `src/data_generator/README.md`, mã nguồn `src/data_generator/`, `configs/common.yaml` và `configs/advanced/challenge_levels.yaml`.
 
-## Cấu hình hiển thị
+## 1. Cấu hình cố định (`configs/common.yaml`, version `1.0.0`)
 
-- Interface mục tiêu: `0.2.4`
-- Data format: `UAV-IMU-COMMON 1.0.0`
-- Generator extension được mô tả trong phụ lục: `1B-advanced-motor-v1.0`
-- Tần số mô phỏng: `fs = 2000 Hz`
-- Hệ tọa độ: `FLU`
-- Thời gian hover ban đầu: tối thiểu `2.0 s`
-- Dữ liệu mẫu: 5 kịch bản × 3 profile = 15 tổ hợp.
+- Interface: `0.2.4`, tần số lấy mẫu: `fs = 2000 Hz`, hệ tọa độ: body FLU (`x` forward, `y` left, `z` up).
+- Mô hình quadrotor X: `mass = 0.8 kg`, `g = 9.81 m/s²`, `arm = 0.12 m`, `I = [4e-3, 4e-3, 7e-3] kg·m²`, `f_hover = 150 Hz (9000 RPM)`, `T/W = 2.5`, `idle_thrust_frac = 0.05`, `tau_motor = 0.02 s`, `drag = 0.10 N/(m/s)`, `motor_spin = [1, -1, 1, -1]`.
+- Giới hạn khả thi: `tilt_max_deg = 60°`, `thrust_margin = 0.85` (85% lực đẩy tối đa).
+- Bộ điều khiển (`controller.py`): **Cascaded geometric controller** (position PD + accel feed-forward + drag compensation → Lee et al. attitude error + Mellinger & Kumar jerk feed-forward → body-rate P + gyroscopic term → mixer). Không sử dụng khâu tích phân (I).
+- Nhiễu cơ bản (`imu.py`):
+  - Rung động động cơ: `harmonics = [1.0, 0.5, 0.25]`, `gyro_amp = 0.12 rad/s`, `acc_amp = 1.5 m/s²`, `gyro_axis_gain = [1.0, 1.0, 0.5]`, `acc_axis_gain = [0.7, 0.7, 1.0]`.
+  - Nhiễu trắng (BMI270-class): `gyro_density = 1.4e-4 rad/s/√Hz` (`σ ≈ 0.0044 rad/s`), `acc_density = 1.6e-3 m/s²/√Hz` (`σ ≈ 0.05 m/s²`).
 
-## Kịch bản bay
+## 2. Segment quỹ đạo
 
-| Scenario | Group | Seed | Motion |
-|---|---:|---:|---|
-| `1b_line_shake` | tune | 101 | Tịnh tiến thẳng, dao động ngang 1 Hz |
-| `1b_line_yaw` | tune | 102 | Tịnh tiến, leo cao, quay yaw |
-| `1b_circle_climb` | tune | 103 | Quỹ đạo xoắn ốc leo cao |
-| `1b_figure8` | test | 201 | Quỹ đạo số 8 thay đổi độ cao |
-| `1b_complex` | test | 202 | Kết hợp tịnh tiến, yaw, vòng tròn và số 8 |
+- **8 segment cơ bản (`trajectory.py`):** `hover`, `goto`, `waypoints`, `circle`, `figure8`, `yaw_spin`, `random`, `from_csv`.
+- **2 segment mở rộng (`extensions/advanced/scenarios.py`):** `combo`, `zigzag`.
 
-## Profile rung động
+## 3. Mức nhiễu mở rộng (`configs/advanced/challenge_levels.yaml` & `challenge.py`)
 
-| Profile | Amplitude gain | Motor gain M1–M4 | Harmonic gain k=1,2,3 |
-|---|---:|---|---|
-| `nominal` | 1.0 | 1, 1, 1, 1 | 1, 1, 1 |
-| `strong` | 1.6 | 1, 1, 1, 1 | 1, 1, 1 |
-| `uneven_harmonics` | 1.2 | 0.7, 1, 1.4, 0.9 | 1, 1.6, 2.0 |
+| Level | `motor_mismatch` | `resonances` | `tones` | `broadband` (gyro / acc rms) | `rpm_sensor` |
+|---|---:|---|---|---|---|
+| `none` | — | — | — | — | Chính xác (`common.yaml`) |
+| `mild` | `std_pct = 0.3%` | — | — | `0.005 / 0.08` (20–400 Hz) | 1000 Hz, delay 0.5 ms, noise 0.2 Hz, quant 0.5 Hz |
+| `medium` | `std_pct = 1.0%` | `170 Hz (Q=10, gain=1.0)` | `410 Hz` | `0.015 / 0.25` (20–450 Hz) | 500 Hz, delay 2.0 ms, noise 0.8 Hz, quant 1.0 Hz, dropout |
+| `hard` | `std_pct = 2.0%` | `170 Hz (Q=10, ×2.0)`, `340 Hz (Q=15, ×1.5)` | `210 Hz, 410 Hz` | `0.03 / 0.5` (20–450 Hz) | 250 Hz, delay 8.0 ms, noise 2.0 Hz, quant 2.5 Hz, dropout, glitch |
 
-## Mô hình tín hiệu minh họa
+Ngoài ra `challenge.py` còn hỗ trợ `impulses` (`medium`, `hard`) và `noise_bursts` (`hard`). Dataset `motor_mismatch` được kiểm chứng độc lập trong `artifacts/advanced19/` và `artifacts/rpm_b3/exploratory/Team1B_DataGen_Validation.csv`.
 
-Các tín hiệu được tổng hợp theo quan hệ:
-
-\[
-\mathrm{meas}[n] = \mathrm{true}[n] + \mathrm{vib}[n] + \mathrm{noise}[n]
-\]
-
-Các thành phần rung được tạo từ ba bậc hài của tốc độ từng động cơ; biên độ được điều chỉnh theo profile, motor gain và harmonic gain. Nhiễu ngẫu nhiên dùng seed cố định để tái lập bộ dữ liệu minh họa.
-
-## File và Data Contract
-
-Mỗi dataset có hai file:
-
-- `<dataset>_input.npz`: `t`, `gyro_meas (N,3)`, `acc_meas (N,3)`, `motor_speed (N,4)`, `meta`.
-- `<dataset>_truth.npz`: `gyro_true`, `acc_true`, `gyro_vib`, `acc_vib`, `gyro_noise`, `acc_noise`, `p`, `p_ref (N,3)`, `yaw_ref (N,)`, `seg_id`.
-
-`motor_speed` dùng rad/s trong NPZ; website đổi sang Hz theo `f = omega / (2*pi)` để hiển thị. `meta["fs"]` là nguồn xác định sampling rate.
-
-## Các tệp website
-
-- `assets/data/manifest.json`: ánh xạ dataset → scenario/group/profile/seed/tên tệp. Group được lấy từ manifest, không suy luận theo tên.
-- `assets/data/generator_checks.csv`: bảng check mẫu. `status=DEMO` có chủ ý vì đây không phải CSV kiểm định thực của generator.
-- `assets/data/demo_scenarios.json`: chuỗi thời gian downsample cho biểu đồ.
-- `assets/data/npz/`: file NPZ tổng hợp để thử tải xuống.
-
-## Tái tạo dữ liệu mẫu
-
-Cài `numpy` và `scipy`, sau đó chạy từ thư mục website:
+## 4. Lệnh chạy
 
 ```bash
-python tools/build_demo_data.py
+python3 -m src.data_generator.generate --config configs/traj/line.yaml
+python3 -m src.data_generator.plot_signals --data data/baseline/line
+python3 -m src.data_generator.tests.test_physics
+python3 -m src.data_generator.extensions.advanced.generate_advanced --suite configs/advanced/suite.yaml
 ```
-
-Khi thay bằng output generator thật, cần xuất lại manifest, checks CSV, JSON preview và các file NPZ; giữ nguyên `status` từ CSV gốc. Không được chuyển `DEMO` thành `PASS` nếu chưa chạy quy trình kiểm định thật.
-
-## Giới hạn
-
-Mô hình trong bản demo không thay thế mô hình động lực học 6-DoF/RK4 hoặc generator chính thức. Các đường bay chỉ đủ đơn giản để kiểm tra tương tác đồ thị, bộ lọc dữ liệu và layout responsive.

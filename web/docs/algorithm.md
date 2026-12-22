@@ -1,62 +1,58 @@
-# Algorithm — RPM Dynamic Notch
+# Algorithm — RPM Dynamic Harmonic Notch (B3) & Hybrid
 
-> **Tài liệu khung.** Tham số mặc định của thuật toán được để trống theo yêu cầu. Sandbox trong website là mô phỏng nguyên lý notch biquad, chưa phải implementation chính thức đã được đánh giá.
+Tài liệu đồng bộ trực tiếp với mã nguồn `src/algorithm/rpm_b3/core.py`, `src/algorithm/rpm_b3/hybrid.py` và cấu hình `configs/algorithm/hybrid_rpm.json`.
 
-## Mục tiêu
+## 1. Cấu hình triển khai chính (Hybrid)
 
-Thiết kế bộ lọc **Causal RPM-Guided Dynamic Notch Filter** để giảm các thành phần rung cơ khí có cấu trúc hài theo tốc độ động cơ, hạn chế suy giảm chuyển động hữu ích và giữ độ trễ trong giới hạn đánh giá.
+- **Stage 1 (`core.py` — B3):** Bộ lọc IIR dynamic notch nhân quả theo từng động cơ (4 motor × 3 bậc hài = 12 khâu nối tiếp), hệ số dạng **tan-bilinear** thực hiện theo cấu trúc **Direct Form I**, áp dụng đồng thời trên cả 6 trục (3 gyro + 3 acc).
+  - `Q = 30`, `H = 3` (tạm thời trên `artifacts/rpm_b3/common_q_comparison/provisional_config.json`, đóng băng cho Hybrid trong `configs/algorithm/hybrid_rpm.json`).
+  - Khi tần số hài `f0 <= 0` hoặc `f0 >= fs/2`, khâu notch bỏ qua (pass-through) và reset trạng thái về mẫu hiện tại (`x1 = x2 = y1 = y2 = xi`) để tránh quá độ.
+  - Khởi tạo trạng thái ổn định `x1 = x2 = y1 = y2 = y[0]` giúp khử step transient (đặc biệt trục Z của gia tốc kế có trọng trường).
+- **Stage 2 (`hybrid.py` — Hybrid):** Nối tiếp bộ lọc thông thấp **Butterworth bậc 2** nhân quả ở tần số cắt `fc = 110 Hz` (dạng SOS, khởi tạo `sosfilt_zi(sos) * y[0]`) trên cả 6 trục.
+- **Biến thể A1 phụ (`src/algorithm/filters/dynamic_notch.py`):** Cài đặt pole-radius `r = exp(-πf0/(Qfs))`, cấu trúc Direct Form II Transposed (DF2T), chỉ xử lý 3 trục gyro — **không** phải bản dùng trong đánh giá chính thức.
 
-## Ánh xạ tần số hài
+## 2. Phương trình toán học (`core.py`)
 
-Với tốc độ góc của động cơ thứ `m` tại mẫu `n`:
-
-\[
-f_{k,m}[n] = k\frac{\omega_m[n]}{2\pi}
-\]
-
-Trong đó `k` là bậc hài và `m` là chỉ số động cơ.
-
-## Notch biquad
-
-Với tần số trung tâm `f0`, sampling rate `fs`, quality factor `Q`:
+Tần số trung tâm hài thứ `k ∈ {1,2,3}` của động cơ `m ∈ {1..4}`:
 
 \[
-\omega_0=2\pi\frac{f_0}{f_s},\qquad \alpha=\frac{\sin(\omega_0)}{2Q}
+f_{k,m}[n] = k \cdot \frac{\omega_m[n]}{2\pi}, \qquad 0 < f_{k,m}[n] < \frac{f_s}{2}
 \]
 
-Các hệ số tử/mẫu được chuẩn hóa theo `a0`. Website hiển thị công thức dạng notch chuẩn và cấu trúc Direct Form II Transposed.
-
-## DF2T
+Hệ số notch tan-bilinear và phương trình sai phân Direct Form I:
 
 \[
-\begin{aligned}
-y[n]&=b_0x[n]+s_1[n-1]\\
-s_1[n]&=b_1x[n]-a_1y[n]+s_2[n-1]\\
-s_2[n]&=b_2x[n]-a_2y[n]
-\end{aligned}
+g = \frac{1}{1 + \tan(\pi f_0 / (Q f_s))}, \quad b_1 = -2g\cos\!\left(\frac{2\pi f_0}{f_s}\right), \quad a_2 = 2g - 1
 \]
 
-Cần chốt cách khởi tạo trạng thái để giảm quá độ ban đầu, đặc biệt khi đầu vào chứa thành phần trọng trường trên Accelerometer.
+\[
+y[n] = g\,(x[n]+x[n-2]) + b_1(x[n-1]-y[n-1]) - a_2 y[n-2]
+\]
 
-## Tham số cần nhóm bổ sung
+## 3. Lệnh chạy từ thư mục gốc repo
 
-| Tham số | Giá trị |
-|---|---|
-| `Q` mặc định | Chưa chốt |
-| Số bậc hài `K` | Chưa chốt |
-| Giới hạn tần số / Nyquist guard | Chưa chốt |
-| Cách ghép notch giữa 4 motor | Chưa chốt |
-| Khởi tạo trạng thái DF2T | Chưa chốt |
-| Chiến lược cập nhật khi RPM mất / trễ | Chưa chốt |
+```bash
+# Stage 1 (B3, cấu hình tạm Q=30, H=3)
+python -m src.algorithm.rpm_b3.core --data data/baseline --out submissions/1B-b3 --config artifacts/rpm_b3/common_q_comparison/provisional_config.json
 
-## Nhân quả và đánh giá
+# Stage 2 (Hybrid: Q=30, H=3, LPF 110 Hz order 2)
+python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json
+python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B-degraded --config configs/algorithm/hybrid_rpm.json --method Hybrid_degraded
+```
 
-- Output mẫu `n` chỉ sử dụng input đến `n`; không look-ahead hoặc `filtfilt`.
-- Chỉ đọc `_input.npz` trong quá trình lọc.
-- Đọc `fs` từ `meta["fs"]`.
-- Nếu sử dụng `motor_speed`, khai báo `uses_rpm=true`.
-- Với RPM-guided method, nộp thêm degraded-RPM run theo giao thức interface.
+## 4. Kết quả kiểm chứng chính (`artifacts/rpm_b3/` & `artifacts/advanced19/`)
 
-## Sandbox trên website
-
-Sandbox dùng tín hiệu tổng hợp 2 kHz, nhận Q/K/omega người dùng nhập và vẽ đáp ứng tần số, time-domain và PSD. Giá trị đầu vào để trống khi tải trang. Cần thay thế sandbox bằng module thuật toán của nhóm khi các tham số và logic production được chốt.
+- **COMMON Q comparison (`rpm_b3/common_q_comparison/comparison_summary_displayed.csv`):**
+  - `B0`: M1 = 0.086289, M2 max = 0.0 ms, M3 = 0.0 dB (0/4 pass)
+  - `B1`: M1 = 0.194080, M2 max = 2.254656 ms, M3 = −9.220374 dB (4/4 pass)
+  - `B3_Q10`: M1 = 0.102058, M2 max = 0.838131 ms, M3 = −32.882725 dB (4/4 pass)
+  - `B3_Q20`: M1 = 0.080143, M2 max = 0.430104 ms, M3 = −29.487480 dB (4/4 pass)
+  - `B3_Q30`: M1 = 0.074303, M2 max = 0.294279 ms, M3 = −27.519515 dB (4/4 pass)
+- **Cross-test LPF sweep (`rpm_b3/exploratory/Cross_Test_Hybrid_LPF_Summary.csv`, n=20):**
+  - `B3` (không LPF): 4/20 pass (chỉ `ringdown`)
+  - `B3_LP110`: 20/20 pass, M1 = 1.4251, M2 max = 2.549 ms, M3 = −21.40 dB
+  - `B3_degraded_LP110`: 20/20 pass, M1 = 1.4268, M2 max = 2.551 ms, M3 = −21.33 dB
+- **Advanced19 (`advanced19/Team1B_Advanced19_Gyro_Summary.csv`, 19 cases, internal validation):**
+  - Gate pass: `B1` 19/19, `Hybrid` 19/19, `Hybrid_degraded` 19/19
+  - `Hybrid`: mean M1 = 0.5782 °/s, max defined M2 = 2.416 ms (16/19), mean M3 = −30.78 dB
+  - `Hybrid_degraded`: mean M1 = 0.5866 °/s, max defined M2 = 2.361 ms, mean M3 = −28.26 dB

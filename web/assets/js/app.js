@@ -7,6 +7,7 @@
   let baseline = window.UAV_BASELINE || { datasets: [] };
   let experiments = window.UAV_EXPERIMENTS || { common: [], stress: [], advanced: [] };
   let sensitivity = window.UAV_SENSITIVITY || [];
+  let artifactsMetrics = window.UAV_ARTIFACTS_METRICS || null;
 
   let checkById = new Map(checks.map(x => [x.dataset, x]));
   let dataById = demo.datasets || {};
@@ -129,7 +130,21 @@
     });
   });
 
-  function allEvalRows() {
+  function allEvalRows(suite = 'all') {
+    if (suite === 'rpm_b3_common_q') {
+      return (artifactsMetrics?.rpm_b3?.common_q_all || []).map(r => ({
+        ...r,
+        suite: 'rpm_b3_common_q',
+        method: r.variant || r.method
+      }));
+    }
+    if (suite === 'rpm_b3_hybrid_test') {
+      return (artifactsMetrics?.rpm_b3?.hybrid_test_metrics || []).map(r => ({
+        ...r,
+        suite: 'rpm_b3_hybrid_test',
+        method: r.variant || r.method
+      }));
+    }
     if (Array.isArray(experiments)) return experiments;
     return [
       ...(experiments.common || []),
@@ -140,10 +155,126 @@
 
   function renderBaseline() {
     const tbody = el('baseline-table')?.querySelector('tbody');
-    if (!tbody) return;
-    tbody.innerHTML = (baseline.datasets || []).map(d =>
-      `<tr><td>${escapeHtml(d.dataset)}</td><td>${safeNumber(d.m1_b0, 4)}</td><td>${safeNumber(d.m1_b1, 4)}</td><td>${d.m2_b1_ms === null ? '<span class="pill pill-neutral">n/a</span>' : safeNumber(d.m2_b1_ms, 2)}</td><td>${safeNumber(d.m3_b1_db, 2)}</td></tr>`
-    ).join('');
+    if (tbody) {
+      tbody.innerHTML = (baseline.datasets || []).map(d =>
+        `<tr><td>${escapeHtml(d.dataset)}</td><td>${safeNumber(d.m1_b0, 4)}</td><td>${safeNumber(d.m1_b1, 4)}</td><td>${d.m2_b1_ms === null ? '<span class="pill pill-neutral">n/a</span>' : safeNumber(d.m2_b1_ms, 2)}</td><td>${safeNumber(d.m3_b1_db, 2)}</td></tr>`
+      ).join('');
+    }
+    renderArtifactsTables();
+  }
+
+  function renderArtifactsTables() {
+    if (!artifactsMetrics) return;
+
+    // 1. rpm_b3 COMMON Q comparison table (Interface & Metrics tab)
+    const qBody = el('rpm-b3-q-table-baseline')?.querySelector('tbody');
+    if (qBody) {
+      const qRows = artifactsMetrics.rpm_b3?.common_q_summary || [];
+      qBody.innerHTML = qRows.map(r => {
+        const passOk = Number(r.passed) === Number(r.total);
+        return `<tr>
+          <td>${escapeHtml(r.variant)}</td>
+          <td>${r.Q === null || r.Q === undefined ? '—' : escapeHtml(String(Number(r.Q)))}</td>
+          <td>${safeNumber(r.M1_mean, 6)}</td>
+          <td>${safeNumber(r.M2_max_ms, 6)}</td>
+          <td>${safeNumber(r.M3_mean_db, 6)}</td>
+          <td><span class="pill ${passOk ? 'pill-green' : 'pill-red'}">${Number(r.passed)}/${Number(r.total)}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // 2. Advanced19 Gyro Summary snapshot cards (Interface & Metrics tab)
+    const advCards = el('adv19-snapshot-cards');
+    if (advCards) {
+      const rows = artifactsMetrics.advanced19?.gyro_summary || [];
+      const mean = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+      const b1M3 = mean(rows.map(r => Number(r.B1_M3_db)));
+      const hM1 = mean(rows.map(r => Number(r.Hybrid_M1)));
+      const hM2Vals = rows.map(r => r.Hybrid_M2_ms).filter(v => v !== null && v !== undefined).map(Number);
+      const hM2Max = hM2Vals.length ? Math.max(...hM2Vals) : null;
+      const hM3 = mean(rows.map(r => Number(r.Hybrid_M3_db)));
+      const dM3 = mean(rows.map(r => Number(r.Hybrid_degraded_M3_db)));
+      const extraMean = mean(rows.map(r => Number(r.Hybrid_extra_attenuation_vs_B1_db)));
+      const meta = artifactsMetrics.advanced19?.meta || {};
+      const cards = [
+        ['Cases / NPZs', `${meta.pairs || rows.length}`, `${meta.total_samples?.toLocaleString() || '—'} samples`],
+        ['Hybrid Gate', meta.gate_pass?.Hybrid || '19/19', `B1 ${meta.gate_pass?.B1 || '19/19'} · Deg ${meta.gate_pass?.Hybrid_degraded || '19/19'}`],
+        ['Hybrid M1 Mean', safeNumber(hM1, 4), '°/s (gyro)'],
+        ['Hybrid M2 Max', hM2Max !== null ? `${hM2Max.toFixed(3)} ms` : 'n/a', `${hM2Vals.length}/${rows.length} defined`],
+        ['Hybrid M3 Mean', `${safeNumber(hM3, 2)} dB`, `vs B1 ${safeNumber(b1M3, 2)} dB (+${safeNumber(extraMean, 2)} dB)`],
+        ['Degraded M3 Mean', `${safeNumber(dM3, 2)} dB`, '2 ms + 1% RPM pert.']
+      ];
+      advCards.innerHTML = cards.map(c =>
+        `<div class="summary-card"><span>${escapeHtml(c[0])}</span><strong>${escapeHtml(c[1])}</strong><small>${escapeHtml(c[2])}</small></div>`
+      ).join('');
+    }
+
+    // 3. Cross-Test Hybrid LPF Summary table (Evaluation & Results tab)
+    renderCrossLpfSummary();
+
+    // 4. Advanced19 Wide Gyro Summary table (Evaluation & Results tab)
+    const wideBody = el('adv19-wide-table')?.querySelector('tbody');
+    if (wideBody) {
+      const rows = artifactsMetrics.advanced19?.gyro_summary || [];
+      const fmtTriple = (m1, m2, m3) => `${safeNumber(m1, 4)} / ${m2 === null || m2 === undefined ? 'n/a' : safeNumber(m2, 2)} / ${safeNumber(m3, 2)}`;
+      wideBody.innerHTML = rows.map(r => {
+        const passAll = r.B1_eligible === 'yes' && r.Hybrid_eligible === 'yes' && r.Hybrid_degraded_eligible === 'yes';
+        return `<tr>
+          <td>${escapeHtml(r.dataset)}</td>
+          <td><span class="pill pill-neutral">${escapeHtml(r.challenge_level_metadata)}</span></td>
+          <td>${safeNumber(r.duration_s, 1)}</td>
+          <td>${Number(r.samples).toLocaleString()}</td>
+          <td>${fmtTriple(r.B1_M1, r.B1_M2_ms, r.B1_M3_db)}</td>
+          <td>${fmtTriple(r.Hybrid_M1, r.Hybrid_M2_ms, r.Hybrid_M3_db)}</td>
+          <td>${fmtTriple(r.Hybrid_degraded_M1, r.Hybrid_degraded_M2_ms, r.Hybrid_degraded_M3_db)}</td>
+          <td>${safeNumber(r.Hybrid_extra_attenuation_vs_B1_db, 2)}</td>
+          <td><span class="pill ${passAll ? 'pill-green' : 'pill-amber'}">${passAll ? 'PASS (3/3)' : 'CHECK'}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    // 5. rpm_b3 Exploratory DataGen Validation table (Evaluation & Results tab)
+    const dgBody = el('rpm-datagen-val-table')?.querySelector('tbody');
+    if (dgBody) {
+      const rows = artifactsMetrics.rpm_b3?.datagen_validation || [];
+      dgBody.innerHTML = rows.map(r => `<tr>
+        <td>${escapeHtml(r.name)}</td>
+        <td><span class="pill pill-neutral">${escapeHtml(r.challenge)}</span></td>
+        <td>${safeNumber(r.duration_s, 1)}</td>
+        <td>${Number(r.seed)}</td>
+        <td>${safeNumber(r.rpm_hz_min, 1)}–${safeNumber(r.rpm_hz_max, 1)}</td>
+        <td>${safeNumber(r.rpm_error_rms_hz, 3)}</td>
+        <td>${safeNumber(r.tracking_rmse_m, 4)}</td>
+        <td>${safeNumber(r.gyro_vib_rms, 4)}</td>
+        <td>${safeNumber(r.acc_vib_rms, 4)}</td>
+      </tr>`).join('');
+    }
+  }
+
+  function renderCrossLpfSummary() {
+    const body = el('cross-lpf-summary-table')?.querySelector('tbody');
+    if (!body || !artifactsMetrics) return;
+    const scopeSel = el('cross-lpf-scope')?.value || 'key';
+    const allRows = artifactsMetrics.rpm_b3?.cross_lpf_summary || [];
+    const keyVars = new Set(['B0', 'B1', 'B3', 'B3_LP110', 'B3_degraded', 'B3_degraded_LP110']);
+    const rows = allRows.filter(r => {
+      if (scopeSel === 'key') return keyVars.has(r.variant);
+      if (scopeSel === 'all_cases') return r.scope === 'all_cases';
+      return r.scope === 'by_challenge' && r.challenge === scopeSel;
+    });
+    body.innerHTML = rows.map(r => {
+      const passOk = Number(r.passed) === Number(r.n);
+      return `<tr>
+        <td>${escapeHtml(r.scope)}</td>
+        <td>${escapeHtml(r.challenge || 'ALL')}</td>
+        <td>${escapeHtml(r.variant)}</td>
+        <td><span class="pill ${passOk ? 'pill-green' : 'pill-red'}">${Number(r.passed)}/${Number(r.n)}</span></td>
+        <td>${safeNumber(r.M0, 5)}</td>
+        <td>${safeNumber(r.M1, 4)}</td>
+        <td>${safeNumber(r.M2_max, 3)}</td>
+        <td>${safeNumber(r.M3, 2)}</td>
+      </tr>`;
+    }).join('');
   }
 
   function renderSummary() {
@@ -172,9 +303,43 @@
       `<div class="summary-card ${i === 5 && firstStatus === 'DEMO' ? 'alert' : ''}"><span>${escapeHtml(c[0])}</span><strong>${escapeHtml(c[1])}</strong><small>${escapeHtml(c[2])}</small></div>`
     ).join('');
 
-    el('profile-cards').innerHTML = manifest.profiles.map(p =>
-      `<article class="profile-card"><h3>${escapeHtml(p.id)}</h3><div class="profile-params"><div><span>Amplitude gain</span><b>${safeNumber(p.amplitude_gain, 1)}</b></div><div><span>Motor gain M1–M4</span><b>${(p.motor_gain || []).join(' · ')}</b></div><div style="grid-column:1/-1"><span>Harmonic gain k = 1, 2, 3</span><b>${(p.harmonic_gain || []).join(' · ')}</b></div></div></article>`
-    ).join('');
+    if (artifactsMetrics?.challenge_levels) {
+      const lv = artifactsMetrics.challenge_levels;
+      const c = artifactsMetrics.common_yaml || {};
+      const cards = [
+        {
+          id: 'none / nominal (common.yaml)',
+          rows: [
+            ['Harmonics [k=1,2,3]', (c.vibration?.harmonics || [1, 0.5, 0.25]).join(' · ')],
+            ['Gyro / Accel amp', `${c.vibration?.gyro_amp ?? 0.12} rad/s · ${c.vibration?.acc_amp ?? 1.5} m/s²`],
+            ['Axis gain (G / A)', `[${(c.vibration?.gyro_axis_gain || [1,1,0.5]).join(',')}] · [${(c.vibration?.acc_axis_gain || [0.7,0.7,1]).join(',')}]`],
+            ['White noise density', `${c.sensor_noise?.gyro_density ?? 1.4e-4} · ${c.sensor_noise?.acc_density ?? 1.6e-3}`]
+          ]
+        },
+        ...['mild', 'medium', 'hard'].map(k => {
+          const x = lv[k] || {};
+          const res = (x.resonances || []).map(r => `${r.f_hz}Hz(Q${r.q},×${r.gain})`).join(', ') || 'None';
+          const tones = (x.tones || []).map(t => `${t.f_hz}Hz`).join(', ') || 'None';
+          const rpm = x.rpm_sensor || {};
+          return {
+            id: `${k} (challenge_levels.yaml)`,
+            rows: [
+              ['Motor mismatch σ', `${x.motor_mismatch?.std_pct ?? 0}%`],
+              ['Broadband (G / A rms)', `${x.broadband?.gyro_rms ?? 0} / ${x.broadband?.acc_rms ?? 0} (${x.broadband?.f_lo_hz}–${x.broadband?.f_hi_hz} Hz)`],
+              ['Resonances / Tones', `${res} | ${tones}`],
+              ['RPM sensor', `${rpm.rate_hz ?? 2000} Hz · ${rpm.delay_ms ?? 0} ms lag · ±${rpm.noise_hz ?? 0} Hz`]
+            ]
+          };
+        })
+      ];
+      el('profile-cards').innerHTML = cards.map(card =>
+        `<article class="profile-card"><h3>${escapeHtml(card.id)}</h3><div class="profile-params">${card.rows.map(([k, v]) => `<div><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`).join('')}</div></article>`
+      ).join('');
+    } else {
+      el('profile-cards').innerHTML = manifest.profiles.map(p =>
+        `<article class="profile-card"><h3>${escapeHtml(p.id)}</h3><div class="profile-params"><div><span>Amplitude gain</span><b>${safeNumber(p.amplitude_gain, 1)}</b></div><div><span>Motor gain M1–M4</span><b>${(p.motor_gain || []).join(' · ')}</b></div><div style="grid-column:1/-1"><span>Harmonic gain k = 1, 2, 3</span><b>${(p.harmonic_gain || []).join(' · ')}</b></div></div></article>`
+      ).join('');
+    }
 
     el('scenario-table-body').innerHTML = manifest.scenarios.map(s =>
       `<tr><td>${escapeHtml(s.id)}</td><td><span class="pill ${s.group === 'baseline' || s.group === 'tune' ? 'pill-blue' : 'pill-neutral'}">${escapeHtml(s.group)}</span></td><td>${escapeHtml(s.seed)}</td><td>${escapeHtml(s.motion)}</td><td>≥ 1.5–2.0 s</td></tr>`
@@ -604,19 +769,22 @@
       }
 
       // Figure 3: Delay M2 vs Attenuation M3 (Gyroscope, exclude M2 === null)
-      const evalAll = allEvalRows();
+      const evalAll = allEvalRows(suite);
       const gateRows = evalAll.filter(r =>
         (suite === 'all' || r.suite === suite) &&
         String(r.sensor).toLowerCase() === 'gyro' &&
         r.M2_ms !== null && r.M2_ms !== undefined &&
         r.M3_db !== null && r.M3_db !== undefined
       );
-      const methodOrder = ['B0', 'B1', 'B3', 'B3_degraded', 'Hybrid', 'Hybrid_degraded'];
+      const methodOrder = ['B0', 'B1', 'B3', 'B3_degraded', 'B3_Q10', 'B3_Q20', 'B3_Q30', 'Hybrid', 'Hybrid_degraded'];
       const mColors = {
         B0: colors.slate,
         B1: colors.amber,
         B3: colors.teal,
         B3_degraded: '#6ea8a1',
+        B3_Q10: '#2ca02c',
+        B3_Q20: '#17becf',
+        B3_Q30: colors.teal,
         Hybrid: colors.blue,
         Hybrid_degraded: colors.violet
       };
@@ -653,7 +821,7 @@
     }
 
     // Figure 4: Evaluation Metrics Table
-    const rows = allEvalRows().filter(r =>
+    const rows = allEvalRows(suite).filter(r =>
       (suite === 'all' || r.suite === suite) &&
       String(r.sensor).toLowerCase() === sensor
     );
@@ -706,28 +874,28 @@
     }
   }
 
-  // Sandbox: second-order notch biquad + Butterworth LPF 110 Hz (browser illustration)
-  function notchCoefficients(freq, Q, fs) {
-    const f = Math.min(Math.max(freq, 0.1), fs * 0.45);
-    const w = 2 * Math.PI * f / fs;
-    const c = Math.cos(w);
-    const a = Math.sin(w) / (2 * Q);
-    const a0 = 1 + a;
-    return { b0: 1 / a0, b1: -2 * c / a0, b2: 1 / a0, a1: -2 * c / a0, a2: (1 - a) / a0, actual: f };
+  // Sandbox: faithful browser port of src/algorithm/rpm_b3/core.py (tan-bilinear Direct Form I) + hybrid.py (Butterworth 2nd-order LPF 110 Hz)
+  function notchCoefficientsCore(freq, Q, fs) {
+    const f = Math.min(Math.max(freq, 0.1), fs / 2 - 0.1);
+    const gain = 1 / (1 + Math.tan(Math.PI * f / (Q * fs)));
+    const b1 = -2 * gain * Math.cos(2 * Math.PI * f / fs);
+    const a2 = 2 * gain - 1;
+    return { gain, b1, a2, b0: gain, b2: gain, a1: b1, actual: f };
   }
   function butter2LpfCoefficients(fc, fs) {
-    const w = 2 * Math.PI * fc / fs;
-    const c = Math.cos(w);
-    const a = Math.sin(w) / Math.SQRT2;
-    const a0 = 1 + a;
-    return { b0: ((1 - c) / 2) / a0, b1: (1 - c) / a0, b2: ((1 - c) / 2) / a0, a1: -2 * c / a0, a2: (1 - a) / a0 };
+    const k = Math.tan(Math.PI * fc / fs);
+    const norm = 1 / (1 + Math.SQRT2 * k + k * k);
+    return {
+      b0: k * k * norm,
+      b1: 2 * k * k * norm,
+      b2: k * k * norm,
+      a1: 2 * (k * k - 1) * norm,
+      a2: (1 - Math.SQRT2 * k + k * k) * norm
+    };
   }
   function runBiquadDynamic(input, fs, Q, omega, K, degraded) {
-    const states = Array.from({ length: K }, () => ({ z1: 0, z2: 0 }));
-    const lpf = butter2LpfCoefficients(110, fs);
-    let lpfZ1 = 0, lpfZ2 = 0;
-    const out = new Array(input.length);
-    const delaySamples = Math.max(1, Math.round(0.002 * fs));
+    let y = input.slice();
+    const delaySamples = Math.max(0, Math.round(0.002 * fs));
     let rngState = 123456789, spare = null;
     const uniform = () => { rngState = (1664525 * rngState + 1013904223) >>> 0; return (rngState + 1) / 4294967297; };
     const randn = () => {
@@ -738,25 +906,43 @@
       spare = mag * Math.sin(2 * Math.PI * v);
       return mag * Math.cos(2 * Math.PI * v);
     };
-    for (let n = 0; n < input.length; n++) {
-      let w = omega * (1 + 0.004 * Math.sin(2 * Math.PI * 0.45 * n / fs));
-      if (degraded) {
-        const delayed = n < delaySamples ? omega : omega * (1 + 0.004 * Math.sin(2 * Math.PI * 0.45 * (n - delaySamples) / fs));
-        w = delayed * (1 + 0.01 * randn());
+    // Build motor speed profile (with optional degrade() matching core.py: 2 ms lag + 1% Gaussian)
+    const motorHz = input.map((_, n) => {
+      const idx = degraded ? Math.max(n - delaySamples, 0) : n;
+      const base = omega * (1 + 0.004 * Math.sin(2 * Math.PI * 0.45 * idx / fs));
+      return (degraded ? base * (1 + 0.01 * randn()) : base) / (2 * Math.PI);
+    });
+    // Direct Form I cascade per harmonic, matching core.py (steady-state init & Nyquist bypass)
+    for (let k = 1; k <= K; k++) {
+      const out = new Array(y.length);
+      let x1 = y[0], x2 = y[0], y1 = y[0], y2 = y[0];
+      for (let i = 0; i < y.length; i++) {
+        const xi = y[i];
+        const f0 = k * motorHz[i];
+        let yi;
+        if (f0 > 0 && f0 < fs / 2) {
+          const c = notchCoefficientsCore(f0, Q, fs);
+          yi = c.gain * (xi + x2) + c.b1 * (x1 - y1) - c.a2 * y2;
+        } else {
+          yi = xi;
+          x1 = x2 = y1 = y2 = xi;
+        }
+        out[i] = yi;
+        x2 = x1; x1 = xi;
+        y2 = y1; y1 = yi;
       }
-      let x = input[n];
-      for (let k = 1; k <= K; k++) {
-        const c = notchCoefficients(k * w / (2 * Math.PI), Q, fs);
-        const s = states[k - 1];
-        const y = c.b0 * x + s.z1;
-        s.z1 = c.b1 * x - c.a1 * y + s.z2;
-        s.z2 = c.b2 * x - c.a2 * y;
-        x = y;
-      }
-      const yl = lpf.b0 * x + lpfZ1;
-      lpfZ1 = lpf.b1 * x - lpf.a1 * yl + lpfZ2;
-      lpfZ2 = lpf.b2 * x - lpf.a2 * yl;
-      out[n] = yl;
+      y = out;
+    }
+    // Stage 2: causal 2nd-order Butterworth LPF at 110 Hz (steady-state DF1 init)
+    const lpf = butter2LpfCoefficients(110, fs);
+    const out = new Array(y.length);
+    let lx1 = y[0], lx2 = y[0], ly1 = y[0], ly2 = y[0];
+    for (let i = 0; i < y.length; i++) {
+      const xi = y[i];
+      const yi = lpf.b0 * xi + lpf.b1 * lx1 + lpf.b2 * lx2 - lpf.a1 * ly1 - lpf.a2 * ly2;
+      out[i] = yi;
+      lx2 = lx1; lx1 = xi;
+      ly2 = ly1; ly1 = yi;
     }
     return out;
   }
@@ -789,9 +975,9 @@
       return;
     }
     if ((omega / (2 * Math.PI)) * K >= fs / 2) {
-      el('sandbox-message').textContent = 'Harmonic frequency exceeds Nyquist; notch center is clamped at 0.45·fs in sandbox.';
+      el('sandbox-message').textContent = 'Harmonic frequency ≥ Nyquist (fs/2): bypassed cleanly per core.py.';
     } else {
-      el('sandbox-message').textContent = `Hybrid Sandbox: ${K} notch + LPF 110 Hz · Q=${Q} · f0=${(omega / (2 * Math.PI)).toFixed(2)} Hz · ${degraded ? 'Degraded RPM' : 'Nominal RPM'}.`;
+      el('sandbox-message').textContent = `Hybrid Sandbox (core.py tan-bilinear DF1 + LPF 110 Hz): ${K} harmonics · Q=${Q} · f0=${(omega / (2 * Math.PI)).toFixed(2)} Hz · ${degraded ? 'Degraded RPM' : 'Nominal RPM'}.`;
     }
     if (!window.Plotly) return;
     const n = 2000;
@@ -805,7 +991,12 @@
     const response = freq.map(f => {
       let mag = 1;
       const w = 2 * Math.PI * f / fs, cs = Math.cos(w), sn = Math.sin(w);
-      const stages = [...Array.from({ length: K }, (_, j) => notchCoefficients((j + 1) * f0, Q, fs)), lpf];
+      const stages = [
+        ...Array.from({ length: K }, (_, j) => (j + 1) * f0)
+          .filter(fk => fk > 0 && fk < fs / 2)
+          .map(fk => notchCoefficientsCore(fk, Q, fs)),
+        lpf
+      ];
       for (const c of stages) {
         const nr = c.b0 + c.b1 * cs + c.b2 * Math.cos(2 * w), ni = -c.b1 * sn - c.b2 * Math.sin(2 * w);
         const dr = 1 + c.a1 * cs + c.a2 * Math.cos(2 * w), di = -c.a1 * sn - c.a2 * Math.sin(2 * w);
@@ -955,11 +1146,11 @@
     );
     const levelConfigs = {
       all: { profiles: null, scenario: 'all' },
-      L0: { profiles: ['nominal', 'none'], scenario: 'all' },
-      L1: { profiles: ['mild'], scenario: 'all' },
-      L2: { profiles: ['medium'], scenario: 'all' },
-      L3: { profiles: ['hard'], scenario: 'all' },
-      L4: { profiles: null, scenario: 'motor_mismatch' }
+      none: { profiles: ['nominal', 'none'], scenario: 'all' },
+      mild: { profiles: ['mild'], scenario: 'all' },
+      medium: { profiles: ['medium'], scenario: 'all' },
+      hard: { profiles: ['hard'], scenario: 'all' },
+      mismatch: { profiles: null, scenario: 'motor_mismatch' }
     };
     document.querySelectorAll('[data-level-select]').forEach(btn => btn.addEventListener('click', () => {
       document.querySelectorAll('[data-level-select]').forEach(x => x.classList.toggle('active', x === btn));
@@ -981,6 +1172,7 @@
         selectDataset((withPreview || matches[0]).id);
       }
     }));
+    el('cross-lpf-scope')?.addEventListener('change', renderCrossLpfSummary);
     el('selected-dataset').addEventListener('change', e => selectDataset(e.target.value));
     ['results-dataset', 'results-axis', 'results-suite', 'results-sensor', 'heatmap-metric'].forEach(id =>
       el(id)?.addEventListener('change', renderResults)

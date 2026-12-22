@@ -24,6 +24,7 @@
   <script defer src="./web/assets/data/baseline_reference.js"></script>
   <script defer src="./web/assets/data/experiment_results.js"></script>
   <script defer src="./web/assets/data/sensitivity.js"></script>
+  <script defer src="./web/assets/data/artifacts_metrics.js"></script>
   <script defer src="./web/assets/js/app.js"></script>
 </head>
 
@@ -59,7 +60,7 @@
             MEMS IMU measurements using a two-stage <strong>Hybrid RPM-Guided Dynamic Notch + Butterworth LPF</strong>
             architecture, preserving rigid-body motion in <span class="mono">0–80 Hz</span> under strict latency
             constraints.</p>
-          <div class="hero-tags"><span>6-Axis IMU (Gyro + Accel)</span><span>4 Motors × 3 Harmonics</span><span>Strictly Causal (DF2T)</span><span>2000 Hz Sampling</span></div>
+          <div class="hero-tags"><span>6-Axis IMU (Gyro + Accel)</span><span>4 Motors × 3 Harmonics</span><span>Strictly Causal (Direct Form I)</span><span>2000 Hz Sampling</span></div>
           <div class="hero-actions"><button class="button button-primary" data-go-tab="generator">Explore Data
               Generator</button><button class="button button-primary" data-go-tab="algorithm">Inspect
               Algorithm</button></div>
@@ -165,13 +166,13 @@
           <rect x="12" y="46" width="190" height="112" rx="13" fill="#f7f9fc" stroke="#d9e2ed" /><text x="107" y="76"
             text-anchor="middle" class="svg-kicker">DATA GENERATOR</text><text x="107" y="103" text-anchor="middle"
             class="svg-title">6-DoF + Noise</text><text x="107" y="128" text-anchor="middle"
-            class="svg-code">L0–L4 · *_input.npz</text>
+            class="svg-code">none/mild/med/hard · *_input.npz</text>
           <path d="M202 102 H260" stroke="#8394aa" stroke-width="2" marker-end="url(#arrowHead)" />
           <rect x="270" y="35" width="235" height="134" rx="15" fill="url(#filterFill)" stroke="#9ebde4" /><text x="387"
             y="66" text-anchor="middle" class="svg-kicker">STAGE 1 (B3)</text><text x="387" y="96"
             text-anchor="middle" class="svg-title">RPM Dynamic Notch</text><text x="387" y="121" text-anchor="middle"
-            class="svg-sub">12 DF2T Biquads · Q=30, H=3</text><text x="387" y="145" text-anchor="middle"
-            class="svg-code">Rotor Harmonic Suppression</text>
+            class="svg-sub">12 Direct Form I · Q=30, H=3</text><text x="387" y="145" text-anchor="middle"
+            class="svg-code">Tan-bilinear · 6 Axes</text>
           <path d="M505 102 H565" stroke="#8394aa" stroke-width="2" marker-end="url(#arrowHead)" />
           <rect x="575" y="35" width="235" height="134" rx="15" fill="#f5f8fd" stroke="#a6c1e4" /><text x="692"
             y="66" text-anchor="middle" class="svg-kicker">STAGE 2 (HYBRID)</text><text x="692" y="96"
@@ -266,6 +267,38 @@
       </div>
       <p class="table-note">Under Interface 0.2.4, <span class="mono">M2</span> is reported as <span class="mono">n/a</span>
         when ground-truth low-pass motion falls below the delay threshold (e.g., pure <span class="mono">hover</span>).</p>
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">ARTIFACTS · RPM_B3</div>
+          <h2>Stage 1 COMMON Q Comparison (Q = 10, 20, 30)</h2>
+        </div><span class="muted-label">artifacts/rpm_b3/common_q_comparison/comparison_summary_displayed.csv</span>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table" id="rpm-b3-q-table-baseline">
+          <thead>
+            <tr>
+              <th>Variant</th>
+              <th>Q</th>
+              <th>Mean Gyro M1</th>
+              <th>Max Defined M2 (ms)</th>
+              <th>Mean M3 (dB)</th>
+              <th>Passed</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="table-note">Reconstructed from displayed notebook outputs (rounded to 6 decimals). Provisional config: <span class="mono">Q=30, H=3</span> (<span class="mono">provisional_config.json</span>) — lowest mean gyro M1 and worst-case defined M2; <span class="mono">Q=10</span> has the strongest vibration attenuation. Exploratory only, not the official Tune split.</p>
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">ARTIFACTS · ADVANCED19</div>
+          <h2>Advanced19 Gyro Validation Snapshot (19 Cases)</h2>
+        </div><span class="muted-label">artifacts/advanced19/Team1B_Advanced19_Gyro_Summary.csv</span>
+      </div>
+      <div class="summary-grid" id="adv19-snapshot-cards"></div>
+      <p class="table-note">Internal advanced validation only (<span class="mono">meta.case</span> and <span class="mono">meta.group</span> absent; 38 NPZ files / 19 pairs, 1,966,152 samples, 983.0665 s combined at 2000 Hz; scorer commit <span class="mono">594a81c</span>). Actual duration/metadata caveats: <span class="mono">adv_hard_long_180s</span> is 170.0 s (<span class="mono">medium</span>), <span class="mono">adv_hard_max_300s</span> is 256.6665 s, and <span class="mono">adv_hard_endurance_90s</span> has <span class="mono">challenge_level_metadata=mild</span>.</p>
 
       <div class="section-heading">
         <div>
@@ -367,8 +400,8 @@
         <div>
           <div class="eyebrow">6-DOF SIMULATION &amp; DISTURBANCE SYNTHESIS</div>
           <h1>Data Generator</h1>
-          <p class="page-lead">Clean 6-DoF rigid-body flight dynamics combined with multi-harmonic rotor vibration,
-            MEMS white noise, and progressive L0–L4 disturbance profiles.</p>
+          <p class="page-lead">Clean 6-DoF rigid-body flight dynamics (<span class="mono">configs/common.yaml</span>) combined with multi-harmonic rotor vibration,
+            MEMS white noise, and optional <span class="mono">extensions/advanced</span> disturbance levels (<span class="mono">none, mild, medium, hard</span> + <span class="mono">motor_mismatch</span>).</p>
         </div><span class="version-chip">6-DoF RK4 · 2000 Hz</span>
       </div>
 
@@ -376,36 +409,36 @@
         <div class="panel content-panel">
           <div class="eyebrow">STEP 1 · CLEAN INPUT &amp; 6-DOF DYNAMICS</div>
           <h3>Trajectory to Clean IMU Truth</h3>
-          <p>Reference segments (<span class="mono">hover, goto, circle, figure8, yaw_spin, zigzag, random, waypoints</span>)
-            with C2 continuity drive a cascaded position-attitude-rate PID controller and 4-motor 6-DoF RK4 rigid-body
-            model at <span class="mono">2000 Hz</span>.</p>
-          <div class="mini-flow"><span>C2 Trajectory</span><i>→</i><span>Cascaded PID</span><i>→</i><span>6-DoF RK4</span><i>→</i><span>gyro_true / acc_true / motor_speed</span></div>
-          <p class="small-note">Feasibility is enforced across all maneuvers (tilt ≤ 60°, thrust ≤ 85% max) with
-            additive reconstruction verified to &lt; <span class="mono">10⁻¹⁰</span>.</p>
+          <p>8 base segment types in <span class="mono">trajectory.py</span> (<span class="mono">hover, goto, waypoints, circle, figure8, yaw_spin, random, from_csv</span>)
+            plus 2 extension segments in <span class="mono">extensions/advanced/scenarios.py</span> (<span class="mono">combo, zigzag</span>) with C2 joins drive a
+            <strong>cascaded geometric controller</strong> (position PD + accel FF + drag comp → Lee et al. attitude error + jerk FF → rate P + gyroscopic comp → 4-motor mixer) and 6-DoF RK4 rigid-body model at <span class="mono">2000 Hz</span>.</p>
+          <div class="mini-flow"><span>C2 Trajectory</span><i>→</i><span>Geometric Controller</span><i>→</i><span>6-DoF RK4</span><i>→</i><span>gyro_true / acc_true / motor_speed</span></div>
+          <p class="small-note">Vehicle (<span class="mono">common.yaml</span>): <span class="mono">m=0.8 kg</span>, <span class="mono">arm=0.12 m</span>, <span class="mono">f_hover=150 Hz (9000 RPM)</span>, <span class="mono">T/W=2.5</span>, <span class="mono">τ_motor=0.02 s</span>, <span class="mono">tilt ≤ 60°</span>, <span class="mono">thrust ≤ 85% max</span>.</p>
         </div>
         <div class="panel content-panel">
           <div class="eyebrow">STEP 2 · NOISE &amp; VIBRATION SYNTHESIS</div>
           <h3>Before vs. After Disturbance Injection</h3>
-          <p>Corrupted sensor measurements are synthesized by adding phase-integrated motor harmonics (<span
-              class="mono">k = 1, 2, 3</span>) and BMI270-class white noise—plus L1–L4 resonances, broadband turbulence,
-            impulses, and telemetry degradation—onto the clean ground truth:</p>
-          <div class="formula-box">\(\text{meas}[n] = \text{true}[n] + \underbrace{\sum_{m=1}^{4}\sum_{k=1}^{3} A_{k,m}\sin(k\phi_m[n]+\varphi_{k,m}) + d_{\text{adv}}[n]}_{\text{vib}[n]} + \text{noise}[n]\)<small>Before: true[n] (clean motion) · After: meas[n] (contaminated sensor input)</small></div>
+          <p>Corrupted sensor measurements add phase-integrated motor harmonics (<span class="mono">harmonics=[1.0, 0.5, 0.25]</span>,
+            <span class="mono">gyro_amp=0.12 rad/s</span>, <span class="mono">acc_amp=1.5 m/s²</span>, axis gains <span class="mono">[1,1,0.5]</span> / <span class="mono">[0.7,0.7,1]</span>) and BMI270-class white noise
+            (<span class="mono">gyro σ≈0.0044 rad/s</span>, <span class="mono">acc σ≈0.05 m/s²</span>). Optional <span class="mono">challenge.py</span> injects
+            <span class="mono">motor_mismatch, resonances, tones, broadband, impulses, noise_bursts, rpm_sensor</span>:</p>
+          <div class="formula-box">\(\text{meas}[n] = \text{true}[n] + \underbrace{\sum_{m=1}^{4}\sum_{k=1}^{3} A_k\,\text{amp}\left(\frac{\omega_m[n]}{\omega_{\text{hover}}}\right)^2\sin(k\phi_m[n]+\theta_{km}) + d_{\text{res}}[n]}_{\text{vib}[n]} + \text{noise}[n]\)<small>Before: true[n] (clean motion) · After: meas[n] (contaminated sensor input)</small></div>
         </div>
       </div>
 
       <div class="section-heading">
         <div>
-          <div class="eyebrow">CHALLENGE LEVEL SELECTOR (L0–L4)</div>
+          <div class="eyebrow">CHALLENGE LEVEL SELECTOR (configs/advanced/challenge_levels.yaml)</div>
           <h2>Select Disturbance Level to Compare Before vs. After</h2>
         </div><span class="muted-label">Filters datasets and loads a representative sample</span>
       </div>
       <div class="level-selector" role="group" aria-label="Challenge Level Selector">
         <button class="level-btn active" data-level-select="all"><b>ALL</b> All 24 Datasets</button>
-        <button class="level-btn" data-level-select="L0"><b>L0</b> None / Nominal (Baseline + Harmonics)</button>
-        <button class="level-btn" data-level-select="L1"><b>L1</b> Mild (0.3% Mismatch + Broadband)</button>
-        <button class="level-btn" data-level-select="L2"><b>L2</b> Medium (170 Hz Resonance + 2 ms Lag)</button>
-        <button class="level-btn" data-level-select="L3"><b>L3</b> Hard (Dual Resonance + Bursts + 8 ms Lag)</button>
-        <button class="level-btn" data-level-select="L4"><b>L4</b> Motor Mismatch Stress</button>
+        <button class="level-btn" data-level-select="none"><b>NONE</b> Nominal / None (common.yaml only)</button>
+        <button class="level-btn" data-level-select="mild"><b>MILD</b> 0.3% Mismatch + Broadband + 0.5 ms Lag</button>
+        <button class="level-btn" data-level-select="medium"><b>MEDIUM</b> 170 Hz Res. + 410 Hz Tone + 2 ms Lag</button>
+        <button class="level-btn" data-level-select="hard"><b>HARD</b> 170/340 Hz Res. + Bursts + 8 ms Lag</button>
+        <button class="level-btn" data-level-select="mismatch"><b>MISMATCH</b> Standalone motor_mismatch</button>
       </div>
 
       <div class="summary-grid" id="generator-summary"></div>
@@ -613,20 +646,22 @@
       <div class="stage-flow">
         <article class="stage-card">
           <div class="eyebrow">STAGE 1 · NARROWBAND HARMONIC TRACKING</div>
-          <h3>B3: Causal RPM-Guided Dynamic Notch Cascade</h3>
-          <p>Reads <span class="mono">motor_speed[n]</span> at each sample and updates 12 Direct Form II Transposed
-            (DF2T) biquad sections per axis (4 motors × 3 harmonics, <span class="mono">Q = 30</span>). Sections with
-            <span class="mono">f₀ ≥ fs/2</span> are bypassed and reset cleanly to prevent dropout transients.</p>
-          <div class="stage-out">Stage 1 Output: Rotor harmonics attenuated (-27.5 dB mean on COMMON, 0.29 ms max delay); non-RPM resonances &amp; broadband noise remain.</div>
+          <h3>B3: Causal RPM-Guided Dynamic Notch (<span class="mono">core.py</span>)</h3>
+          <p>Reads <span class="mono">motor_speed[n]</span> and cascades 4 motors × 3 harmonics = 12 tan-based bilinear
+            <strong>Direct Form I</strong> IIR notches (<span class="mono">Q = 30</span>) simultaneously across all 6 axes.
+            When <span class="mono">f₀ ≤ 0</span> or <span class="mono">f₀ ≥ fs/2</span>, the stage passes through and resets
+            its states (<span class="mono">x1, x2, y1, y2 = x[n]</span>) to avoid transients.</p>
+          <div class="stage-out">Stage 1 Output (COMMON Q=30): Mean M1 = 0.074303 · Max M2 = 0.294279 ms · Mean M3 = −27.519515 dB (4/4 pass).</div>
         </article>
         <div class="stage-arrow" aria-hidden="true">→</div>
         <article class="stage-card">
           <div class="eyebrow">STAGE 2 · BROADBAND &amp; RESONANCE SUPPRESSION</div>
-          <h3>Hybrid: Causal 2nd-Order Butterworth LPF (110 Hz)</h3>
-          <p>Applies a causal second-order SOS Butterworth low-pass filter at <span class="mono">fc = 110 Hz</span>
+          <h3>Hybrid: Causal 2nd-Order Butterworth LPF (<span class="mono">hybrid.py</span>)</h3>
+          <p>Applies a causal 2nd-order SOS Butterworth low-pass filter at <span class="mono">fc = 110 Hz</span>
             (initialized via <span class="mono">sosfilt_zi(sos) × y[0]</span>) to both gyroscope and accelerometer
-            channels directly downstream of Stage 1.</p>
-          <div class="stage-out">Stage 2 Output: Suppresses frame resonances (170/340 Hz), broadband energy, &amp; RPM lag leakage (-37.8 dB COMMON, 2.32 ms max delay; 100% gate pass).</div>
+            channels directly downstream of Stage 1. Validates <span class="mono">configs/algorithm/hybrid_rpm.json</span>
+            and supports <span class="mono">rglob("*_input.npz")</span> with <span class="mono">meta.case/name.npz</span> output layout.</p>
+          <div class="stage-out">Stage 2 Output: COMMON mean M3 = −37.80 dB (max M2 = 2.32 ms, 4/4); Advanced19 mean M3 = −30.78 dB (max M2 = 2.42 ms, 19/19); Cross-test B3_LP110 20/20.</div>
         </article>
       </div>
 
@@ -636,17 +671,17 @@
           <h3>Instantaneous Harmonic Center Frequency</h3>
           <p>For motor <span class="mono">m ∈ {1..4}</span> and harmonic order <span class="mono">k ∈ {1..3}</span>,
             each notch center frequency tracks rotor speed sample-by-sample:</p>
-          <div class="formula-large">\[f_{k,m}[n] = k\cdot\frac{|\omega_m[n]|}{2\pi}, \qquad 0 &lt; f_{k,m}[n] &lt; \frac{f_s}{2}\]</div>
+          <div class="formula-large">\[f_{k,m}[n] = k\cdot\frac{\omega_m[n]}{2\pi}, \qquad 0 &lt; f_{k,m}[n] &lt; \frac{f_s}{2}\]</div>
           <p>Quality factor <span class="mono">Q = f₀ / BW₋₃dB = 30</span> yields a narrow rejection band (~5 Hz at
-            150 Hz) that minimizes low-frequency phase distortion.</p>
+            150 Hz) that minimizes low-frequency phase distortion. Note: <span class="mono">core.py</span> uses signed <span class="mono">motor_rad_s</span> (requires finite positive speeds inside Nyquist); <span class="mono">abs()</span> is only in the unused A1 pole-radius variant.</p>
         </div>
         <div class="panel content-panel">
-          <div class="eyebrow">DISCRETE-TIME REALIZATION</div>
-          <h3>Notch Transfer Function &amp; DF2T Equations</h3>
-          <div class="formula-large">\[g = \frac{1}{1 + \tan(\pi f_0 / (Q f_s))}, \quad b_1 = a_1 = -2g\cos\!\left(\frac{2\pi f_0}{f_s}\right), \quad a_2 = 2g - 1\]</div>
+          <div class="eyebrow">DISCRETE-TIME REALIZATION · core.py</div>
+          <h3>Tan-Bilinear Notch &amp; Direct Form I Equations</h3>
+          <div class="formula-large">\[g = \frac{1}{1 + \tan(\pi f_0 / (Q f_s))}, \quad b_1 = -2g\cos\!\left(\frac{2\pi f_0}{f_s}\right), \quad a_2 = 2g - 1\]</div>
           <div class="formula-large">\[y[n] = g\,(x[n]+x[n-2]) + b_1(x[n-1]-y[n-1]) - a_2 y[n-2]\]</div>
-          <p class="small-note">All biquad states are initialized to steady state <span class="mono">x[0]</span> to
-            eliminate startup step transients on the gravity-loaded Z accelerometer axis.</p>
+          <p class="small-note">Direct Form I states <span class="mono">x1, x2, y1, y2</span> are initialized to steady state <span class="mono">y[0]</span> to
+            eliminate startup step transients on the gravity-loaded Z accelerometer axis. (Separate A1 variant <span class="mono">src/algorithm/filters/dynamic_notch.py</span> uses pole-radius <span class="mono">r = e<sup>−πf₀/(Qfₛ)</sup></span> with DF2T, gyro-only.)</p>
         </div>
       </div>
 
@@ -661,47 +696,47 @@
           <thead>
             <tr>
               <th>Criterion</th>
-              <th>Stage 1 Only (B3 Notch)</th>
-              <th>Stage 1 + Stage 2 (Hybrid)</th>
+              <th>Stage 1 Only (B3 · core.py)</th>
+              <th>Stage 1 + Stage 2 (Hybrid · hybrid.py)</th>
               <th>Static LPF Baseline (B1)</th>
-              <th>STFT Spectral Filtering</th>
+              <th>A1 Variant (filters/dynamic_notch.py)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Group Delay (M2)</td>
-              <td>~0.29 ms (COMMON max)</td>
-              <td><span class="pill pill-green">2.32–2.42 ms (≤ 3.0 ms)</span></td>
-              <td>2.23 ms (Gyro 100 Hz)</td>
-              <td>Window frame + overlap-add</td>
+              <td>Coefficients / Form</td>
+              <td>Tan-bilinear, Direct Form I</td>
+              <td>Tan-bilinear DF1 + 2nd-order SOS LPF</td>
+              <td>2nd-order Butterworth SOS (100/50 Hz)</td>
+              <td>Pole-radius <span class="mono">e<sup>−πf₀/(Qfₛ)</sup></span>, DF2T</td>
             </tr>
             <tr>
-              <td>Rotor Harmonics</td>
-              <td>Tracks instantaneous RPM</td>
-              <td>Tracks instantaneous RPM</td>
-              <td>Fixed 100 Hz roll-off</td>
-              <td>Discrete FFT bin resolution</td>
+              <td>Sensors Processed</td>
+              <td>6 axes (Gyro + Accel)</td>
+              <td>6 axes (Gyro + Accel)</td>
+              <td>6 axes (Gyro 100 Hz, Accel 50 Hz)</td>
+              <td>3 axes (Gyro only)</td>
+            </tr>
+            <tr>
+              <td>Group Delay (M2, COMMON)</td>
+              <td>0.294 ms max (Q=30)</td>
+              <td><span class="pill pill-green">2.320 ms max (≤ 3.0 ms)</span></td>
+              <td>2.255 ms max</td>
+              <td>Not used in official scoring</td>
             </tr>
             <tr>
               <td>Non-RPM Frame Resonance</td>
               <td>Pass-through outside notches</td>
               <td>Attenuated by 110 Hz LPF</td>
               <td>Attenuated above 100 Hz</td>
-              <td>Requires spectral peak detection</td>
+              <td>Pass-through outside notches</td>
             </tr>
             <tr>
-              <td>Broadband / Lag Robustness</td>
-              <td>Tracks delayed RPM directly</td>
-              <td>All L0–L4 &amp; degraded gate pass</td>
-              <td>Fixed 2nd-order LPF response</td>
-              <td>Frame-boundary spectral leakage</td>
-            </tr>
-            <tr>
-              <td>Buffering / Memory</td>
-              <td>Zero look-ahead (12 biquads)</td>
-              <td>Zero look-ahead (12 biquads + 1 SOS)</td>
-              <td>Zero look-ahead (1 SOS)</td>
-              <td>Frame buffering required</td>
+              <td>Cross-Test Pass Rate (n=20)</td>
+              <td>4 / 20 (<span class="mono">ringdown</span> only)</td>
+              <td><span class="pill pill-green">20 / 20 (B3_LP110)</span></td>
+              <td>20 / 20 (reference)</td>
+              <td>—</td>
             </tr>
           </tbody>
         </table>
@@ -785,9 +820,11 @@
           <label class="inline-control">Dataset Preview<select id="results-dataset"></select></label>
           <label class="inline-control">Evaluation Suite<select id="results-suite">
               <option value="all">All Suites (common + stress + advanced19)</option>
-              <option value="common">common (4 cases)</option>
-              <option value="stress">stress (8 cases)</option>
-              <option value="advanced">advanced19 (19 cases)</option>
+              <option value="common">common (4 cases · Hybrid Validation CSV)</option>
+              <option value="stress">stress (8 cases · Self-Stress CSV)</option>
+              <option value="advanced">advanced19 (19 cases · artifacts/advanced19)</option>
+              <option value="rpm_b3_common_q">rpm_b3 COMMON Q=10/20/30 (artifacts/rpm_b3)</option>
+              <option value="rpm_b3_hybrid_test">rpm_b3 Hybrid 5-Case Test (exploratory)</option>
             </select></label>
           <label class="inline-control">Sensor (Table)<select id="results-sensor">
               <option value="gyro">Gyroscope (Ranked Gate)</option>
@@ -860,7 +897,7 @@
         </figure>
         <figure class="figure-card">
           <img src="./artifacts/advanced19/figures/overview_M3_db.png" alt="Advanced19 M3 attenuation comparison">
-          <figcaption><strong>Advanced19 Residual Vibration Attenuation (M3)</strong>Per-case M3 comparison across L0 (none), L1 (mild), L2 (medium), L3 (hard), and L4 (motor mismatch) datasets.</figcaption>
+          <figcaption><strong>Advanced19 Residual Vibration Attenuation (M3)</strong>Per-case M3 comparison across <span class="mono">none</span>, <span class="mono">mild</span>, <span class="mono">medium</span>, <span class="mono">hard</span>, and <span class="mono">motor_mismatch</span> datasets.</figcaption>
         </figure>
         <figure class="figure-card">
           <img src="./artifacts/rpm_b3/common_q_comparison/figures/demo_time.png" alt="Stage 1 Q comparison on COMMON demo">
@@ -870,6 +907,97 @@
           <img src="./artifacts/rpm_b3/common_q_comparison/figures/demo_psd.png" alt="Stage 1 PSD Q comparison on COMMON demo">
           <figcaption><strong>Stage 1 Spectral Density (Q=10, 20, 30)</strong>Power spectral density comparison across Stage 1 B3, B1, and ground truth on the COMMON demo flight.</figcaption>
         </figure>
+        <figure class="figure-card">
+          <img src="./artifacts/rpm_b3/common_q_comparison/figures/M1_mean.png" alt="COMMON Q comparison mean M1">
+          <figcaption><strong>COMMON Q Comparison — Mean Gyro M1</strong>Mean gyro M1 across B0, B1, and B3 (Q=10, 20, 30) from <span class="mono">artifacts/rpm_b3/common_q_comparison/</span>.</figcaption>
+        </figure>
+        <figure class="figure-card">
+          <img src="./artifacts/rpm_b3/common_q_comparison/figures/M3_mean_db.png" alt="COMMON Q comparison mean M3">
+          <figcaption><strong>COMMON Q Comparison — Mean Gyro M3 (dB)</strong>Mean attenuation across B0, B1, and B3 (Q=10, 20, 30): Q=10 reaches −32.88 dB; Q=30 reaches −27.52 dB.</figcaption>
+        </figure>
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">ARTIFACTS · RPM_B3</div>
+          <h2>Cross-Test Hybrid LPF Sweep Summary (n = 20)</h2>
+        </div>
+        <label class="inline-control">Scope<select id="cross-lpf-scope">
+            <option value="key">Key variants (B0/B1/B3/B3_LP110)</option>
+            <option value="all_cases">All 14 variants (all_cases)</option>
+            <option value="resonance_drift">resonance_drift (n=8)</option>
+            <option value="ringdown">ringdown (n=4)</option>
+            <option value="rpm_telemetry">rpm_telemetry (n=8)</option>
+          </select></label>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table" id="cross-lpf-summary-table">
+          <thead>
+            <tr>
+              <th>Scope</th>
+              <th>Challenge</th>
+              <th>Variant</th>
+              <th>Passed</th>
+              <th>Mean M0</th>
+              <th>Mean M1</th>
+              <th>Max M2 (ms)</th>
+              <th>Mean M3 (dB)</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="table-note">Source: <span class="mono">artifacts/rpm_b3/exploratory/Cross_Test_Hybrid_LPF_Summary.csv</span>. Note why Stage 2 LPF (110 Hz) is required: Stage 1 B3 alone passes 4/20 (<span class="mono">ringdown</span> only), while <span class="mono">B3_LP110</span> passes 20/20 across <span class="mono">resonance_drift</span>, <span class="mono">ringdown</span>, and <span class="mono">rpm_telemetry</span> (both nominal and degraded RPM).</p>
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">ARTIFACTS · ADVANCED19</div>
+          <h2>Advanced19 Wide Gyro Summary (B1 vs. Hybrid vs. Degraded)</h2>
+        </div><span class="muted-label">artifacts/advanced19/Team1B_Advanced19_Gyro_Summary.csv</span>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table compact-table" id="adv19-wide-table">
+          <thead>
+            <tr>
+              <th>Dataset</th>
+              <th>Level (meta)</th>
+              <th>Duration (s)</th>
+              <th>Samples</th>
+              <th>B1 M1 / M2 / M3</th>
+              <th>Hybrid M1 / M2 / M3</th>
+              <th>Degraded M1 / M2 / M3</th>
+              <th>Extra vs B1 (dB)</th>
+              <th>Gate</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="table-note">Note: <span class="mono">M2 = n/a</span> on low-motion cases (<span class="mono">adv_easy_hover</span>, <span class="mono">adv_medium_waypoints</span>, <span class="mono">adv_none_hover</span>) and is never treated as zero. Data validation (<span class="mono">Team1B_Advanced19_Data_Validation.csv</span>): 19/19 PASS (<span class="mono">time_aligned=True</span>).</p>
+
+      <div class="section-heading">
+        <div>
+          <div class="eyebrow">ARTIFACTS · RPM_B3</div>
+          <h2>Exploratory DataGen Validation (5 Cases)</h2>
+        </div><span class="muted-label">artifacts/rpm_b3/exploratory/Team1B_DataGen_Validation.csv</span>
+      </div>
+      <div class="table-wrap panel">
+        <table class="data-table compact-table" id="rpm-datagen-val-table">
+          <thead>
+            <tr>
+              <th>Dataset</th>
+              <th>Level</th>
+              <th>Duration (s)</th>
+              <th>Seed</th>
+              <th>RPM Range (Hz)</th>
+              <th>RPM Err RMS (Hz)</th>
+              <th>Track RMSE (m)</th>
+              <th>Gyro Vib RMS</th>
+              <th>Acc Vib RMS</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
       </div>
 
       <div class="section-heading">
@@ -991,15 +1119,19 @@
           <pre class="folder-tree"><span class="tree-root">1B_UAV_IMU_Project/</span>
 ├── <b>index.html</b>          <em># Static web portal (root entry)</em>
 ├── <b>src/</b>
-│   ├── data_generator/   <em># 6-DoF RK4, baseline &amp; advanced L0–L4</em>
-│   ├── algorithm/rpm_b3/ <em># B0, B1, Stage 1 B3 &amp; Stage 2 Hybrid</em>
+│   ├── data_generator/   <em># 6-DoF RK4, 8 base + 2 ext segments</em>
+│   ├── algorithm/
+│   │   ├── rpm_b3/       <em># core.py (B0/B1/B3), hybrid.py (Stage 1+2)</em>
+│   │   └── filters/      <em># dynamic_notch.py (A1 pole-radius variant)</em>
 │   └── evaluator/        <em># Validator &amp; Interface 0.2.4 adapter</em>
 ├── <b>configs/</b>            <em># common.yaml, traj/*.yaml, hybrid_rpm.json</em>
 ├── <b>data/</b>               <em># baseline/ &amp; advanced/ (*_input/_truth.npz)</em>
 ├── <b>submissions/</b>        <em># 1B/ &amp; 1B-degraded/ (*.npz)</em>
-├── <b>artifacts/</b>          <em># Validation CSVs, Advanced19 &amp; figures</em>
+├── <b>artifacts/</b>
+│   ├── advanced19/       <em># 19-case internal validation CSVs &amp; 24 PNGs</em>
+│   └── rpm_b3/           <em># common_q_comparison &amp; exploratory CSVs</em>
 ├── <b>tools/</b>              <em># export_static_assets.py</em>
-└── <b>web/assets/</b>         <em># CSS, JS, JSON/JS data bundles</em></pre>
+└── <b>web/assets/</b>         <em># CSS, JS, JSON/JS bundles (incl. artifacts_metrics)</em></pre>
         </div>
         <div class="panel content-panel">
           <div class="eyebrow">REPRODUCIBILITY WORKFLOW</div>
@@ -1020,9 +1152,11 @@
 python -m src.data_generator.extensions.advanced.generate_advanced --suite configs/advanced/suite.yaml">Copy</button>
             </div>
             <div class="step-item"><span>04</span>
-              <div><b>Run Hybrid filter (Normal &amp; Degraded)</b><code>python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json</code>
+              <div><b>Run Stage 1 (B3) or Stage 2 (Hybrid) filter</b><code>python -m src.algorithm.rpm_b3.core --data data/baseline --out submissions/1B-b3 --config artifacts/rpm_b3/common_q_comparison/provisional_config.json<br>python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json<br>python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B-degraded --config configs/algorithm/hybrid_rpm.json --method Hybrid_degraded</code>
               </div><button class="copy-button"
-                data-copy="python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json">Copy</button>
+                data-copy="python -m src.algorithm.rpm_b3.core --data data/baseline --out submissions/1B-b3 --config artifacts/rpm_b3/common_q_comparison/provisional_config.json
+python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json
+python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B-degraded --config configs/algorithm/hybrid_rpm.json --method Hybrid_degraded">Copy</button>
             </div>
             <div class="step-item"><span>05</span>
               <div><b>Export web assets &amp; start local server</b><code>python tools/export_static_assets.py --copy-downloads<br>python -m http.server 8000</code>
