@@ -197,12 +197,12 @@
       const extraMean = mean(rows.map(r => Number(r.Hybrid_extra_attenuation_vs_B1_db)));
       const meta = artifactsMetrics.advanced19?.meta || {};
       const cards = [
-        ['Cases / NPZs', `${meta.pairs || rows.length}`, `${meta.total_samples?.toLocaleString() || '—'} samples`],
+        ['Datasets', `${meta.pairs || rows.length}`, `${meta.total_samples?.toLocaleString() || '—'} samples`],
         ['Hybrid Gate', meta.gate_pass?.Hybrid || '19/19', `B1 ${meta.gate_pass?.B1 || '19/19'} · Deg ${meta.gate_pass?.Hybrid_degraded || '19/19'}`],
-        ['Hybrid M1 Mean', safeNumber(hM1, 4), '°/s (gyro)'],
+        ['Hybrid M1 Mean', safeNumber(hM1, 4), '°/s'],
         ['Hybrid M2 Max', hM2Max !== null ? `${hM2Max.toFixed(3)} ms` : 'n/a', `${hM2Vals.length}/${rows.length} defined`],
-        ['Hybrid M3 Mean', `${safeNumber(hM3, 2)} dB`, `vs B1 ${safeNumber(b1M3, 2)} dB (+${safeNumber(extraMean, 2)} dB)`],
-        ['Degraded M3 Mean', `${safeNumber(dM3, 2)} dB`, '2 ms + 1% RPM pert.']
+        ['Hybrid M3 Mean', `${safeNumber(hM3, 2)} dB`, `B1 ${safeNumber(b1M3, 2)} dB (+${safeNumber(extraMean, 2)})`],
+        ['Degraded M3 Mean', `${safeNumber(dM3, 2)} dB`, '2 ms + 1%']
       ];
       advCards.innerHTML = cards.map(c =>
         `<div class="summary-card"><span>${escapeHtml(c[0])}</span><strong>${escapeHtml(c[1])}</strong><small>${escapeHtml(c[2])}</small></div>`
@@ -292,15 +292,15 @@
     const firstStatus = checks[0]?.status || 'SOURCE';
 
     const cards = [
-      ['Datasets', manifest.datasets.length, `${subCnt}/${manifest.datasets.length} with Hybrid`],
-      ['Scenarios', manifest.scenarios.length, '5 Baseline + 19 Advanced'],
-      ['Profiles / Levels', manifest.profiles.length, manifest.profiles.map(p => p.id).join(', ')],
-      [baseCnt || advCnt ? 'Baseline' : 'Tune', baseCnt || tuneCnt, 'data/baseline/'],
-      [baseCnt || advCnt ? 'Advanced19' : 'Test', advCnt || testCnt, 'Team1B_Advanced19'],
-      ['Status', firstStatus, 'checks + Advanced19']
+      ['Datasets', manifest.datasets.length, `${subCnt}/${manifest.datasets.length} Hybrid`],
+      ['Scenarios', manifest.scenarios.length, '5 Base + 19 Adv'],
+      ['Levels', manifest.profiles.length, manifest.profiles.map(p => p.id).join(', ')],
+      [baseCnt || advCnt ? 'Baseline' : 'Tune', baseCnt || tuneCnt, ''],
+      [baseCnt || advCnt ? 'Advanced19' : 'Test', advCnt || testCnt, ''],
+      ['Status', firstStatus, '']
     ];
     el('generator-summary').innerHTML = cards.map((c, i) =>
-      `<div class="summary-card ${i === 5 && firstStatus === 'DEMO' ? 'alert' : ''}"><span>${escapeHtml(c[0])}</span><strong>${escapeHtml(c[1])}</strong><small>${escapeHtml(c[2])}</small></div>`
+      `<div class="summary-card ${i === 5 && firstStatus === 'DEMO' ? 'alert' : ''}"><span>${escapeHtml(c[0])}</span><strong>${escapeHtml(c[1])}</strong>${c[2] ? `<small>${escapeHtml(c[2])}</small>` : ''}</div>`
     ).join('');
 
     if (artifactsMetrics?.challenge_levels) {
@@ -308,7 +308,7 @@
       const c = artifactsMetrics.common_yaml || {};
       const cards = [
         {
-          id: 'none / nominal (common.yaml)',
+          id: 'none / nominal',
           rows: [
             ['Harmonics [k=1,2,3]', (c.vibration?.harmonics || [1, 0.5, 0.25]).join(' · ')],
             ['Gyro / Accel amp', `${c.vibration?.gyro_amp ?? 0.12} rad/s · ${c.vibration?.acc_amp ?? 1.5} m/s²`],
@@ -322,7 +322,7 @@
           const tones = (x.tones || []).map(t => `${t.f_hz}Hz`).join(', ') || 'None';
           const rpm = x.rpm_sensor || {};
           return {
-            id: `${k} (challenge_levels.yaml)`,
+            id: k,
             rows: [
               ['Motor mismatch σ', `${x.motor_mismatch?.std_pct ?? 0}%`],
               ['Broadband (G / A rms)', `${x.broadband?.gyro_rms ?? 0} / ${x.broadband?.acc_rms ?? 0} (${x.broadband?.f_lo_hz}–${x.broadband?.f_hi_hz} Hz)`],
@@ -646,11 +646,11 @@
     const item = manifest.datasets.find(x => x.id === selectedDataset);
     if (!item) return;
     const cards = [];
-    if (item.input_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.input_file))}" download><span>Input data <small>${escapeHtml(item.id)}_input.npz · causal filter input</small></span><b>↓</b></a>`);
-    if (item.truth_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.truth_file))}" download><span>Ground Truth <small>${escapeHtml(item.id)}_truth.npz · scoring reference only</small></span><b>↓</b></a>`);
+    if (item.input_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.input_file))}" download><span>Input <small>${escapeHtml(item.id)}_input.npz</small></span><b>↓</b></a>`);
+    if (item.truth_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.truth_file))}" download><span>Truth <small>${escapeHtml(item.id)}_truth.npz</small></span><b>↓</b></a>`);
     if (item.filtered_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.filtered_file))}" download><span>Hybrid Output <small>${escapeHtml(item.id)}_filtered_hybrid.npz</small></span><b>↓</b></a>`);
-    if (item.figure_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.figure_file))}" target="_blank" rel="noopener"><span>Dashboard Figure <small>${escapeHtml(item.id)}.png (Advanced19)</small></span><b>↗</b></a>`);
-    if (item.metadata_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.metadata_file))}" download><span>Metadata JSON <small>${escapeHtml(item.id)}.json</small></span><b>↓</b></a>`);
+    if (item.figure_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.figure_file))}" target="_blank" rel="noopener"><span>Figure <small>${escapeHtml(item.id)}.png</small></span><b>↗</b></a>`);
+    if (item.metadata_file) cards.push(`<a class="download-card" href="${escapeHtml(assetUrl(item.metadata_file))}" download><span>Metadata <small>${escapeHtml(item.id)}.json</small></span><b>↓</b></a>`);
     el('dataset-downloads').innerHTML = cards.join('');
   }
 
@@ -669,11 +669,11 @@
     renderDownloads();
     if (!d) {
       if (item?.figure_file) renderFigureImage('trajectory-chart', item.figure_file, item.id);
-      else emptyPlot('trajectory-chart', 'Trajectory JSON preview unavailable for this case');
-      emptyPlot('motor-chart', 'Metrics loaded from Advanced19 summary CSV (no telemetry preview bundle)');
+      else emptyPlot('trajectory-chart', 'No preview');
+      emptyPlot('motor-chart', 'No preview');
       el('motor-stats').innerHTML = '';
-      emptyPlot('gyro-chart', 'Inspect the Dashboard PNG above or run generate_advanced locally');
-      emptyPlot('acc-chart', 'Inspect the Dashboard PNG above or run generate_advanced locally');
+      emptyPlot('gyro-chart', 'No preview');
+      emptyPlot('acc-chart', 'No preview');
       if (window.Plotly) renderProfileCompare();
       return;
     }
@@ -762,10 +762,10 @@
         });
       } else if (resItem?.figure_file) {
         renderFigureImage('result-time-chart', resItem.figure_file, resItem.id);
-        emptyPlot('result-psd-chart', 'PSD and time-domain waveforms are shown in the Advanced19 Dashboard PNG');
+        emptyPlot('result-psd-chart', 'No preview');
       } else {
-        emptyPlot('result-time-chart', 'No interactive JSON preview for this dataset');
-        emptyPlot('result-psd-chart', 'No PSD data available');
+        emptyPlot('result-time-chart', 'No preview');
+        emptyPlot('result-psd-chart', 'No PSD data');
       }
 
       // Figure 3: Delay M2 vs Attenuation M3 (Gyroscope, exclude M2 === null)
@@ -827,7 +827,7 @@
     );
     const out = el('results-metrics-table')?.querySelector('tbody');
     if (out) {
-      el('results-table-subtitle').textContent = `${rows.length} rows · Suite=${suite} · Sensor=${sensor}`;
+      el('results-table-subtitle').textContent = `${rows.length} rows`;
       out.innerHTML = rows.map(r => {
         const m = r.method || r.variant || '';
         const isDeg = m.toLowerCase().includes('degraded');
@@ -863,13 +863,13 @@
     const nom = calcSummary('Hybrid');
     const deg = calcSummary('Hybrid_degraded');
     if (nom) {
-      el('nominal-summary-text').textContent = `Mean M1 = ${nom.m1Mean.toFixed(4)} °/s · Max M2 = ${nom.m2Max !== null ? nom.m2Max.toFixed(3) + ' ms' : 'n/a'} · Mean M3 = ${nom.m3Mean.toFixed(2)} dB (across ${nom.n} common/stress/advanced scenarios).`;
-      el('nominal-summary-pill').textContent = `${nom.passCnt} / ${nom.n} Gate PASS`;
+      el('nominal-summary-text').textContent = `M1 = ${nom.m1Mean.toFixed(4)} °/s · Max M2 = ${nom.m2Max !== null ? nom.m2Max.toFixed(3) + ' ms' : 'n/a'} · M3 = ${nom.m3Mean.toFixed(2)} dB`;
+      el('nominal-summary-pill').textContent = `${nom.passCnt} / ${nom.n} PASS`;
       el('nominal-summary-pill').className = `pill ${nom.passCnt === nom.n ? 'pill-green' : 'pill-amber'}`;
     }
     if (deg) {
-      el('degraded-summary-text').textContent = `Mean M1 = ${deg.m1Mean.toFixed(4)} °/s · Max M2 = ${deg.m2Max !== null ? deg.m2Max.toFixed(3) + ' ms' : 'n/a'} · Mean M3 = ${deg.m3Mean.toFixed(2)} dB (robustness report, separate from nominal ranking).`;
-      el('degraded-summary-pill').textContent = `${deg.passCnt} / ${deg.n} Robustness PASS`;
+      el('degraded-summary-text').textContent = `M1 = ${deg.m1Mean.toFixed(4)} °/s · Max M2 = ${deg.m2Max !== null ? deg.m2Max.toFixed(3) + ' ms' : 'n/a'} · M3 = ${deg.m3Mean.toFixed(2)} dB`;
+      el('degraded-summary-pill').textContent = `${deg.passCnt} / ${deg.n} PASS`;
       el('degraded-summary-pill').className = `pill ${deg.passCnt === deg.n ? 'pill-green' : 'pill-amber'}`;
     }
   }
@@ -975,9 +975,9 @@
       return;
     }
     if ((omega / (2 * Math.PI)) * K >= fs / 2) {
-      el('sandbox-message').textContent = 'Harmonic frequency ≥ Nyquist (fs/2): bypassed cleanly per core.py.';
+      el('sandbox-message').textContent = 'Bypassed (≥ fs/2)';
     } else {
-      el('sandbox-message').textContent = `Hybrid Sandbox (core.py tan-bilinear DF1 + LPF 110 Hz): ${K} harmonics · Q=${Q} · f0=${(omega / (2 * Math.PI)).toFixed(2)} Hz · ${degraded ? 'Degraded RPM' : 'Nominal RPM'}.`;
+      el('sandbox-message').textContent = `Q=${Q} · K=${K} · f0=${(omega / (2 * Math.PI)).toFixed(2)} Hz · ${degraded ? 'Degraded' : 'Nominal'}`;
     }
     if (!window.Plotly) return;
     const n = 2000;
