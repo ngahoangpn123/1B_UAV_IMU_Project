@@ -251,16 +251,35 @@
     }
   }
 
+  function matchesVariant(name, variant) {
+    if (!variant || variant === 'all') return true;
+    const v = String(name || '');
+    if (variant === 'B0') return v === 'B0';
+    if (variant === 'B1') return v === 'B1';
+    if (variant === 'B3') {
+      if (v.includes('_LP')) return false;
+      return v === 'B3' || v.startsWith('B3_');
+    }
+    if (variant === 'Hybrid') {
+      return v === 'Hybrid' || v.startsWith('Hybrid_') || v.includes('_LP');
+    }
+    return v === variant;
+  }
+
   function renderCrossLpfSummary() {
     const body = el('cross-lpf-summary-table')?.querySelector('tbody');
     if (!body || !artifactsMetrics) return;
     const scopeSel = el('cross-lpf-scope')?.value || 'key';
+    const variant = el('results-variant')?.value || 'all';
     const allRows = artifactsMetrics.rpm_b3?.cross_lpf_summary || [];
     const keyVars = new Set(['B0', 'B1', 'B3', 'B3_LP110', 'B3_degraded', 'B3_degraded_LP110']);
     const rows = allRows.filter(r => {
-      if (scopeSel === 'key') return keyVars.has(r.variant);
-      if (scopeSel === 'all_cases') return r.scope === 'all_cases';
-      return r.scope === 'by_challenge' && r.challenge === scopeSel;
+      const inScope = scopeSel === 'key'
+        ? keyVars.has(r.variant)
+        : scopeSel === 'all_cases'
+          ? r.scope === 'all_cases'
+          : (r.scope === 'by_challenge' && r.challenge === scopeSel);
+      return inScope && matchesVariant(r.variant, variant);
     });
     body.innerHTML = rows.map(r => {
       const passOk = Number(r.passed) === Number(r.n);
@@ -274,7 +293,7 @@
         <td>${safeNumber(r.M2_max, 3)}</td>
         <td>${safeNumber(r.M3, 2)}</td>
       </tr>`;
-    }).join('');
+    }).join('') || '<tr><td colspan="8">No rows match the active Variant / Scope filter.</td></tr>';
   }
 
   function renderSummary() {
@@ -723,30 +742,46 @@
     const axis = Number(el('results-axis')?.value ?? 2);
     const suite = el('results-suite')?.value || 'all';
     const sensor = el('results-sensor')?.value || 'gyro';
+    const variant = el('results-variant')?.value || 'all';
+
+    renderCrossLpfSummary();
 
     if (window.Plotly) {
       if (d) {
-        // Figure 1: Time domain comparison (Truth, Measured, B1, Hybrid, Hybrid_degraded)
+        // Figure 1: Time domain comparison (Truth, Measured, B1, B3 if exported, Hybrid, Hybrid_degraded)
         const timeTraces = [];
         if (d.wave_gyro_true) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth', x: d.wave_t, y: d.wave_gyro_true.map(r => r[axis]), line: { width: 1.6, color: colors.teal } });
-        if (d.wave_gyro_meas) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Measured', x: d.wave_t, y: d.wave_gyro_meas.map(r => r[axis]), line: { width: 1, color: '#b7c2d0' } });
-        if (d.wave_gyro_b1) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 (LPF 100 Hz)', x: d.wave_t, y: d.wave_gyro_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
-        if (d.wave_gyro_hybrid) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid (Q30, H3, LPF110)', x: d.wave_t, y: d.wave_gyro_hybrid.map(r => r[axis]), line: { width: 2.1, color: colors.blue } });
-        if (d.wave_gyro_hybrid_degraded) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded', x: d.wave_t, y: d.wave_gyro_hybrid_degraded.map(r => r[axis]), line: { width: 1.4, color: colors.violet, dash: 'dot' } });
+        if (d.wave_gyro_meas) timeTraces.push({ type: 'scatter', mode: 'lines', name: variant === 'B0' ? 'Measured (B0)' : 'Measured', x: d.wave_t, y: d.wave_gyro_meas.map(r => r[axis]), line: { width: 1, color: '#b7c2d0' } });
+        if (d.wave_gyro_b1 && matchesVariant('B1', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 (LPF 100 Hz)', x: d.wave_t, y: d.wave_gyro_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
+        if (d.wave_gyro_b3 && matchesVariant('B3', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B3 (Dynamic Notch)', x: d.wave_t, y: d.wave_gyro_b3.map(r => r[axis]), line: { width: 1.7, color: '#17becf' } });
+        if (d.wave_gyro_hybrid && matchesVariant('Hybrid', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid (Q30, H3, LPF110)', x: d.wave_t, y: d.wave_gyro_hybrid.map(r => r[axis]), line: { width: 2.1, color: colors.blue } });
+        if (d.wave_gyro_hybrid_degraded && matchesVariant('Hybrid_degraded', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded', x: d.wave_t, y: d.wave_gyro_hybrid_degraded.map(r => r[axis]), line: { width: 1.4, color: colors.violet, dash: 'dot' } });
+        const timeAnnotations = (variant === 'B3' && !d.wave_gyro_b3)
+          ? [{ x: 0.99, y: 0.99, xref: 'paper', yref: 'paper', xanchor: 'right', yanchor: 'top', text: 'B3 waveform not exported (showing Truth & Measured)', showarrow: false, font: { size: 9, color: '#8795a7' } }]
+          : [];
         plot('result-time-chart', timeTraces, {
           xaxis: { ...baseLayout.xaxis, title: 'Time (s)' },
           yaxis: { ...baseLayout.yaxis, title: 'Angular rate (rad/s)' },
+          annotations: timeAnnotations,
           margin: { l: 60, r: 15, t: 18, b: 42 }
         });
 
         // Figure 2: PSD comparison (Full-rate Welch)
         const freq = d.gyro_psd_frequency || [];
         const psdTraces = [];
-        if (d.gyro_psd_meas) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Measured PSD', x: freq, y: d.gyro_psd_meas.map(r => r[axis]), line: { width: 1.2, color: '#aebac8' } });
-        if (d.gyro_psd_b1) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 PSD', x: freq, y: d.gyro_psd_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
-        if (d.gyro_psd_hybrid) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid PSD', x: freq, y: d.gyro_psd_hybrid.map(r => r[axis]), line: { width: 2.0, color: colors.blue } });
-        if (d.gyro_psd_hybrid_degraded) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded PSD', x: freq, y: d.gyro_psd_hybrid_degraded.map(r => r[axis]), line: { width: 1.3, color: colors.violet, dash: 'dot' } });
+        if (d.gyro_psd_meas) psdTraces.push({ type: 'scatter', mode: 'lines', name: variant === 'B0' ? 'Measured (B0) PSD' : 'Measured PSD', x: freq, y: d.gyro_psd_meas.map(r => r[axis]), line: { width: 1.2, color: '#aebac8' } });
+        if (d.gyro_psd_b1 && matchesVariant('B1', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 PSD', x: freq, y: d.gyro_psd_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
+        if (d.gyro_psd_b3 && matchesVariant('B3', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B3 PSD', x: freq, y: d.gyro_psd_b3.map(r => r[axis]), line: { width: 1.7, color: '#17becf' } });
+        if (d.gyro_psd_hybrid && matchesVariant('Hybrid', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid PSD', x: freq, y: d.gyro_psd_hybrid.map(r => r[axis]), line: { width: 2.0, color: colors.blue } });
+        if (d.gyro_psd_hybrid_degraded && matchesVariant('Hybrid_degraded', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded PSD', x: freq, y: d.gyro_psd_hybrid_degraded.map(r => r[axis]), line: { width: 1.3, color: colors.violet, dash: 'dot' } });
         if (d.gyro_psd_true) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth PSD', x: freq, y: d.gyro_psd_true.map(r => r[axis]), line: { width: 1.2, color: colors.teal, dash: 'dash' } });
+        const psdAnnotations = [
+          { x: 40, y: 1, yref: 'paper', text: '0–80 Hz', showarrow: false, font: { size: 8, color: '#5d83ac' } },
+          { x: 500, y: 1, yref: 'paper', text: '100–900 Hz', showarrow: false, font: { size: 8, color: '#ae8749' } }
+        ];
+        if (variant === 'B3' && !d.gyro_psd_b3) {
+          psdAnnotations.push({ x: 0.99, y: 0.92, xref: 'paper', yref: 'paper', xanchor: 'right', yanchor: 'top', text: 'B3 PSD not exported (showing Truth & Measured)', showarrow: false, font: { size: 9, color: '#8795a7' } });
+        }
         plot('result-psd-chart', psdTraces, {
           xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000] },
           yaxis: { ...baseLayout.yaxis, title: 'Power spectral density', type: 'log' },
@@ -754,10 +789,7 @@
             { type: 'rect', xref: 'x', yref: 'paper', x0: 0, x1: 80, y0: 0, y1: 1, fillcolor: 'rgba(42,121,193,.07)', line: { width: 0 } },
             { type: 'rect', xref: 'x', yref: 'paper', x0: 100, x1: 900, y0: 0, y1: 1, fillcolor: 'rgba(218,160,67,.055)', line: { width: 0 } }
           ],
-          annotations: [
-            { x: 40, y: 1, yref: 'paper', text: '0–80 Hz', showarrow: false, font: { size: 8, color: '#5d83ac' } },
-            { x: 500, y: 1, yref: 'paper', text: '100–900 Hz', showarrow: false, font: { size: 8, color: '#ae8749' } }
-          ],
+          annotations: psdAnnotations,
           margin: { l: 62, r: 12, t: 26, b: 42 }
         });
       } else if (resItem?.figure_file) {
@@ -773,6 +805,7 @@
       const gateRows = evalAll.filter(r =>
         (suite === 'all' || r.suite === suite) &&
         String(r.sensor).toLowerCase() === 'gyro' &&
+        matchesVariant(r.method || r.variant, variant) &&
         r.M2_ms !== null && r.M2_ms !== undefined &&
         r.M3_db !== null && r.M3_db !== undefined
       );
@@ -823,11 +856,12 @@
     // Figure 4: Evaluation Metrics Table
     const rows = allEvalRows(suite).filter(r =>
       (suite === 'all' || r.suite === suite) &&
-      String(r.sensor).toLowerCase() === sensor
+      String(r.sensor).toLowerCase() === sensor &&
+      matchesVariant(r.method || r.variant, variant)
     );
     const out = el('results-metrics-table')?.querySelector('tbody');
     if (out) {
-      el('results-table-subtitle').textContent = `${rows.length} rows`;
+      el('results-table-subtitle').textContent = variant === 'all' ? `${rows.length} rows` : `${rows.length} rows · Variant: ${variant}`;
       out.innerHTML = rows.map(r => {
         const m = r.method || r.variant || '';
         const isDeg = m.toLowerCase().includes('degraded');
@@ -1174,7 +1208,7 @@
     }));
     el('cross-lpf-scope')?.addEventListener('change', renderCrossLpfSummary);
     el('selected-dataset').addEventListener('change', e => selectDataset(e.target.value));
-    ['results-dataset', 'results-axis', 'results-suite', 'results-sensor', 'heatmap-metric'].forEach(id =>
+    ['results-dataset', 'results-axis', 'results-suite', 'results-sensor', 'results-variant', 'heatmap-metric'].forEach(id =>
       el(id)?.addEventListener('change', renderResults)
     );
     el('show-pref').addEventListener('change', () => plotTrajectory(current()));
