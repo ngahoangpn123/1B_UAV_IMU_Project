@@ -13,7 +13,9 @@
   let dataById = demo.datasets || {};
   let selectedDataset = manifest.datasets[0]?.id || Object.keys(dataById)[0] || '';
   let motorUnit = 'Hz';
-  let lastResultsImport = null;
+  let crossVariant = 'all';
+  let metricsVariant = 'all';
+  let levelPresetProfiles = null;
 
   const plotIds = [
     'trajectory-chart', 'motor-chart', 'gyro-chart', 'acc-chart', 'profile-compare-chart',
@@ -211,44 +213,6 @@
 
     // 3. Cross-Test Hybrid LPF Summary table (Evaluation & Results tab)
     renderCrossLpfSummary();
-
-    // 4. Advanced19 Wide Gyro Summary table (Evaluation & Results tab)
-    const wideBody = el('adv19-wide-table')?.querySelector('tbody');
-    if (wideBody) {
-      const rows = artifactsMetrics.advanced19?.gyro_summary || [];
-      const fmtTriple = (m1, m2, m3) => `${safeNumber(m1, 4)} / ${m2 === null || m2 === undefined ? 'n/a' : safeNumber(m2, 2)} / ${safeNumber(m3, 2)}`;
-      wideBody.innerHTML = rows.map(r => {
-        const passAll = r.B1_eligible === 'yes' && r.Hybrid_eligible === 'yes' && r.Hybrid_degraded_eligible === 'yes';
-        return `<tr>
-          <td>${escapeHtml(r.dataset)}</td>
-          <td><span class="pill pill-neutral">${escapeHtml(r.challenge_level_metadata)}</span></td>
-          <td>${safeNumber(r.duration_s, 1)}</td>
-          <td>${Number(r.samples).toLocaleString()}</td>
-          <td>${fmtTriple(r.B1_M1, r.B1_M2_ms, r.B1_M3_db)}</td>
-          <td>${fmtTriple(r.Hybrid_M1, r.Hybrid_M2_ms, r.Hybrid_M3_db)}</td>
-          <td>${fmtTriple(r.Hybrid_degraded_M1, r.Hybrid_degraded_M2_ms, r.Hybrid_degraded_M3_db)}</td>
-          <td>${safeNumber(r.Hybrid_extra_attenuation_vs_B1_db, 2)}</td>
-          <td><span class="pill ${passAll ? 'pill-green' : 'pill-amber'}">${passAll ? 'PASS (3/3)' : 'CHECK'}</span></td>
-        </tr>`;
-      }).join('');
-    }
-
-    // 5. rpm_b3 Exploratory DataGen Validation table (Evaluation & Results tab)
-    const dgBody = el('rpm-datagen-val-table')?.querySelector('tbody');
-    if (dgBody) {
-      const rows = artifactsMetrics.rpm_b3?.datagen_validation || [];
-      dgBody.innerHTML = rows.map(r => `<tr>
-        <td>${escapeHtml(r.name)}</td>
-        <td><span class="pill pill-neutral">${escapeHtml(r.challenge)}</span></td>
-        <td>${safeNumber(r.duration_s, 1)}</td>
-        <td>${Number(r.seed)}</td>
-        <td>${safeNumber(r.rpm_hz_min, 1)}–${safeNumber(r.rpm_hz_max, 1)}</td>
-        <td>${safeNumber(r.rpm_error_rms_hz, 3)}</td>
-        <td>${safeNumber(r.tracking_rmse_m, 4)}</td>
-        <td>${safeNumber(r.gyro_vib_rms, 4)}</td>
-        <td>${safeNumber(r.acc_vib_rms, 4)}</td>
-      </tr>`).join('');
-    }
   }
 
   function matchesVariant(name, variant) {
@@ -270,7 +234,6 @@
     const body = el('cross-lpf-summary-table')?.querySelector('tbody');
     if (!body || !artifactsMetrics) return;
     const scopeSel = el('cross-lpf-scope')?.value || 'key';
-    const variant = el('results-variant')?.value || 'all';
     const allRows = artifactsMetrics.rpm_b3?.cross_lpf_summary || [];
     const keyVars = new Set(['B0', 'B1', 'B3', 'B3_LP110', 'B3_degraded', 'B3_degraded_LP110']);
     const rows = allRows.filter(r => {
@@ -279,7 +242,7 @@
         : scopeSel === 'all_cases'
           ? r.scope === 'all_cases'
           : (r.scope === 'by_challenge' && r.challenge === scopeSel);
-      return inScope && matchesVariant(r.variant, variant);
+      return inScope && matchesVariant(r.variant, crossVariant);
     });
     body.innerHTML = rows.map(r => {
       const passOk = Number(r.passed) === Number(r.n);
@@ -360,10 +323,6 @@
       ).join('');
     }
 
-    el('scenario-table-body').innerHTML = manifest.scenarios.map(s =>
-      `<tr><td>${escapeHtml(s.id)}</td><td><span class="pill ${s.group === 'baseline' || s.group === 'tune' ? 'pill-blue' : 'pill-neutral'}">${escapeHtml(s.group)}</span></td><td>${escapeHtml(s.seed)}</td><td>${escapeHtml(s.motion)}</td><td>≥ 1.5–2.0 s</td></tr>`
-    ).join('');
-
     const grpSel = el('filter-group');
     const curGrp = grpSel.value || 'all';
     const groups = [...new Set(manifest.datasets.map(d => d.group).filter(Boolean))];
@@ -376,8 +335,10 @@
     if (manifest.scenarios.some(s => s.id === curSc)) scSel.value = curSc;
 
     const profSel = el('filter-profile');
+    const curProf = profSel.value || 'all';
     const profList = [...new Set(manifest.datasets.map(d => d.profile).filter(Boolean))];
-    profSel.innerHTML = profList.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+    profSel.innerHTML = '<option value="all">All</option>' + profList.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+    if (profList.includes(curProf)) profSel.value = curProf;
 
     const stSel = el('filter-status');
     const curSt = stSel.value || 'all';
@@ -389,31 +350,33 @@
     compare.innerHTML = manifest.scenarios.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.id)}</option>`).join('');
 
     const dsSelect = el('selected-dataset');
-    const resultSelect = el('results-dataset');
+    const fig1Select = el('fig1-dataset');
+    const fig2Select = el('fig2-dataset');
     const opts = manifest.datasets.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.id)} (${escapeHtml(d.group)})</option>`).join('');
+    const prevFig1 = fig1Select?.value;
+    const prevFig2 = fig2Select?.value;
     dsSelect.innerHTML = opts;
-    resultSelect.innerHTML = opts;
-    if (selectedDataset) {
-      dsSelect.value = selectedDataset;
-      resultSelect.value = selectedDataset;
-    }
-  }
-
-  function selectedProfiles() {
-    return Array.from(el('filter-profile').selectedOptions).map(o => o.value);
+    if (fig1Select) fig1Select.innerHTML = opts;
+    if (fig2Select) fig2Select.innerHTML = opts;
+    if (selectedDataset) dsSelect.value = selectedDataset;
+    if (fig1Select) fig1Select.value = manifest.datasets.some(d => d.id === prevFig1) ? prevFig1 : selectedDataset;
+    if (fig2Select) fig2Select.value = manifest.datasets.some(d => d.id === prevFig2) ? prevFig2 : selectedDataset;
   }
 
   function filteredDatasets() {
     const group = el('filter-group').value;
     const scenario = el('filter-scenario').value;
+    const profile = el('filter-profile').value;
     const status = el('filter-status').value;
     const search = el('filter-search').value.toLowerCase().trim();
-    const profiles = selectedProfiles();
     return manifest.datasets.filter(d => {
       const c = checkById.get(d.id) || {};
+      const matchProfile = levelPresetProfiles
+        ? levelPresetProfiles.includes(d.profile)
+        : (profile === 'all' || d.profile === profile);
       return (group === 'all' || d.group === group)
         && (scenario === 'all' || d.scenario === scenario)
-        && (!profiles.length || profiles.includes(d.profile))
+        && matchProfile
         && (status === 'all' || (c.status || 'SOURCE') === status)
         && (!search || d.id.toLowerCase().includes(search));
     });
@@ -448,10 +411,8 @@
   function selectDataset(id) {
     selectedDataset = id;
     el('selected-dataset').value = id;
-    el('results-dataset').value = id;
     renderDatasetTable();
     renderGeneratorPlots();
-    renderResults();
   }
 
   function plotTrajectory(d) {
@@ -735,125 +696,132 @@
     });
   }
 
-  function renderResults() {
-    const resId = el('results-dataset')?.value || selectedDataset;
+  function renderFig1() {
+    if (!window.Plotly) return;
+    const resId = el('fig1-dataset')?.value || selectedDataset;
     const resItem = manifest.datasets.find(x => x.id === resId);
     const d = dataById[resId] || null;
     const axis = Number(el('results-axis')?.value ?? 2);
-    const suite = el('results-suite')?.value || 'all';
-    const sensor = el('results-sensor')?.value || 'gyro';
-    const variant = el('results-variant')?.value || 'all';
-
-    renderCrossLpfSummary();
-
-    if (window.Plotly) {
-      if (d) {
-        // Figure 1: Time domain comparison (Truth, Measured, B1, B3 if exported, Hybrid, Hybrid_degraded)
-        const timeTraces = [];
-        if (d.wave_gyro_true) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth', x: d.wave_t, y: d.wave_gyro_true.map(r => r[axis]), line: { width: 1.6, color: colors.teal } });
-        if (d.wave_gyro_meas) timeTraces.push({ type: 'scatter', mode: 'lines', name: variant === 'B0' ? 'Measured (B0)' : 'Measured', x: d.wave_t, y: d.wave_gyro_meas.map(r => r[axis]), line: { width: 1, color: '#b7c2d0' } });
-        if (d.wave_gyro_b1 && matchesVariant('B1', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 (LPF 100 Hz)', x: d.wave_t, y: d.wave_gyro_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
-        if (d.wave_gyro_b3 && matchesVariant('B3', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B3 (Dynamic Notch)', x: d.wave_t, y: d.wave_gyro_b3.map(r => r[axis]), line: { width: 1.7, color: '#17becf' } });
-        if (d.wave_gyro_hybrid && matchesVariant('Hybrid', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid (Q30, H3, LPF110)', x: d.wave_t, y: d.wave_gyro_hybrid.map(r => r[axis]), line: { width: 2.1, color: colors.blue } });
-        if (d.wave_gyro_hybrid_degraded && matchesVariant('Hybrid_degraded', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded', x: d.wave_t, y: d.wave_gyro_hybrid_degraded.map(r => r[axis]), line: { width: 1.4, color: colors.violet, dash: 'dot' } });
-        const timeAnnotations = (variant === 'B3' && !d.wave_gyro_b3)
-          ? [{ x: 0.99, y: 0.99, xref: 'paper', yref: 'paper', xanchor: 'right', yanchor: 'top', text: 'B3 waveform not exported (showing Truth & Measured)', showarrow: false, font: { size: 9, color: '#8795a7' } }]
-          : [];
-        plot('result-time-chart', timeTraces, {
-          xaxis: { ...baseLayout.xaxis, title: 'Time (s)' },
-          yaxis: { ...baseLayout.yaxis, title: 'Angular rate (rad/s)' },
-          annotations: timeAnnotations,
-          margin: { l: 60, r: 15, t: 18, b: 42 }
-        });
-
-        // Figure 2: PSD comparison (Full-rate Welch)
-        const freq = d.gyro_psd_frequency || [];
-        const psdTraces = [];
-        if (d.gyro_psd_meas) psdTraces.push({ type: 'scatter', mode: 'lines', name: variant === 'B0' ? 'Measured (B0) PSD' : 'Measured PSD', x: freq, y: d.gyro_psd_meas.map(r => r[axis]), line: { width: 1.2, color: '#aebac8' } });
-        if (d.gyro_psd_b1 && matchesVariant('B1', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 PSD', x: freq, y: d.gyro_psd_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
-        if (d.gyro_psd_b3 && matchesVariant('B3', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B3 PSD', x: freq, y: d.gyro_psd_b3.map(r => r[axis]), line: { width: 1.7, color: '#17becf' } });
-        if (d.gyro_psd_hybrid && matchesVariant('Hybrid', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid PSD', x: freq, y: d.gyro_psd_hybrid.map(r => r[axis]), line: { width: 2.0, color: colors.blue } });
-        if (d.gyro_psd_hybrid_degraded && matchesVariant('Hybrid_degraded', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded PSD', x: freq, y: d.gyro_psd_hybrid_degraded.map(r => r[axis]), line: { width: 1.3, color: colors.violet, dash: 'dot' } });
-        if (d.gyro_psd_true) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth PSD', x: freq, y: d.gyro_psd_true.map(r => r[axis]), line: { width: 1.2, color: colors.teal, dash: 'dash' } });
-        const psdAnnotations = [
-          { x: 40, y: 1, yref: 'paper', text: '0–80 Hz', showarrow: false, font: { size: 8, color: '#5d83ac' } },
-          { x: 500, y: 1, yref: 'paper', text: '100–900 Hz', showarrow: false, font: { size: 8, color: '#ae8749' } }
-        ];
-        if (variant === 'B3' && !d.gyro_psd_b3) {
-          psdAnnotations.push({ x: 0.99, y: 0.92, xref: 'paper', yref: 'paper', xanchor: 'right', yanchor: 'top', text: 'B3 PSD not exported (showing Truth & Measured)', showarrow: false, font: { size: 9, color: '#8795a7' } });
-        }
-        plot('result-psd-chart', psdTraces, {
-          xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000] },
-          yaxis: { ...baseLayout.yaxis, title: 'Power spectral density', type: 'log' },
-          shapes: [
-            { type: 'rect', xref: 'x', yref: 'paper', x0: 0, x1: 80, y0: 0, y1: 1, fillcolor: 'rgba(42,121,193,.07)', line: { width: 0 } },
-            { type: 'rect', xref: 'x', yref: 'paper', x0: 100, x1: 900, y0: 0, y1: 1, fillcolor: 'rgba(218,160,67,.055)', line: { width: 0 } }
-          ],
-          annotations: psdAnnotations,
-          margin: { l: 62, r: 12, t: 26, b: 42 }
-        });
-      } else if (resItem?.figure_file) {
-        renderFigureImage('result-time-chart', resItem.figure_file, resItem.id);
-        emptyPlot('result-psd-chart', 'No preview');
-      } else {
-        emptyPlot('result-time-chart', 'No preview');
-        emptyPlot('result-psd-chart', 'No PSD data');
-      }
-
-      // Figure 3: Delay M2 vs Attenuation M3 (Gyroscope, exclude M2 === null)
-      const evalAll = allEvalRows(suite);
-      const gateRows = evalAll.filter(r =>
-        (suite === 'all' || r.suite === suite) &&
-        String(r.sensor).toLowerCase() === 'gyro' &&
-        matchesVariant(r.method || r.variant, variant) &&
-        r.M2_ms !== null && r.M2_ms !== undefined &&
-        r.M3_db !== null && r.M3_db !== undefined
-      );
-      const methodOrder = ['B0', 'B1', 'B3', 'B3_degraded', 'B3_Q10', 'B3_Q20', 'B3_Q30', 'Hybrid', 'Hybrid_degraded'];
-      const mColors = {
-        B0: colors.slate,
-        B1: colors.amber,
-        B3: colors.teal,
-        B3_degraded: '#6ea8a1',
-        B3_Q10: '#2ca02c',
-        B3_Q20: '#17becf',
-        B3_Q30: colors.teal,
-        Hybrid: colors.blue,
-        Hybrid_degraded: colors.violet
-      };
-      const gateTraces = methodOrder.map(m => {
-        const sub = gateRows.filter(r => (r.method || r.variant) === m);
-        if (!sub.length) return null;
-        return {
-          type: 'scatter', mode: 'markers', name: m,
-          x: sub.map(r => Number(r.M2_ms)),
-          y: sub.map(r => Number(r.M3_db)),
-          text: sub.map(r => `${r.dataset} (${m})<br>M1=${safeNumber(r.M1, 4)} °/s`),
-          marker: { size: m.startsWith('Hybrid') ? 10 : 8, color: mColors[m] || colors.blue },
-          hovertemplate: '%{text}<br>M2=%{x:.2f} ms<br>M3=%{y:.2f} dB<extra></extra>'
-        };
-      }).filter(Boolean);
-
-      if (gateTraces.length) {
-        plot('result-gate-chart', gateTraces, {
-          xaxis: { ...baseLayout.xaxis, title: 'M2 delay (ms)' },
-          yaxis: { ...baseLayout.yaxis, title: 'M3 residual vibration (dB)' },
-          shapes: [
-            { type: 'rect', xref: 'x', yref: 'paper', x0: 0, x1: 3, y0: 0, y1: 1, fillcolor: 'rgba(42,150,105,.07)', line: { width: 0 } },
-            { type: 'line', xref: 'x', yref: 'paper', x0: 3, x1: 3, y0: 0, y1: 1, line: { color: '#c58b39', dash: 'dash', width: 1.2 } }
-          ],
-          annotations: [{ x: 1.45, y: 0.04, yref: 'paper', text: 'M2 ≤ 3 ms', showarrow: false, font: { size: 8, color: '#4a9a7c' } }],
-          margin: { l: 60, r: 12, t: 16, b: 44 },
-          hovermode: 'closest'
-        });
-      } else {
-        emptyPlot('result-gate-chart', 'No M2/M3 scatter data available');
-      }
-
-      renderHeatmap();
+    const variant = el('fig1-variant')?.value || 'all';
+    if (d) {
+      const timeTraces = [];
+      if (d.wave_gyro_true) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth', x: d.wave_t, y: d.wave_gyro_true.map(r => r[axis]), line: { width: 1.6, color: colors.teal } });
+      if (d.wave_gyro_meas) timeTraces.push({ type: 'scatter', mode: 'lines', name: variant === 'B0' ? 'Measured (B0)' : 'Measured', x: d.wave_t, y: d.wave_gyro_meas.map(r => r[axis]), line: { width: 1, color: '#b7c2d0' } });
+      if (d.wave_gyro_b1 && matchesVariant('B1', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 (LPF 100 Hz)', x: d.wave_t, y: d.wave_gyro_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
+      if (d.wave_gyro_b3 && matchesVariant('B3', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'B3 (Dynamic Notch)', x: d.wave_t, y: d.wave_gyro_b3.map(r => r[axis]), line: { width: 1.7, color: '#17becf' } });
+      if (d.wave_gyro_hybrid && matchesVariant('Hybrid', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid (Q30, H3, LPF110)', x: d.wave_t, y: d.wave_gyro_hybrid.map(r => r[axis]), line: { width: 2.1, color: colors.blue } });
+      if (d.wave_gyro_hybrid_degraded && matchesVariant('Hybrid_degraded', variant)) timeTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded', x: d.wave_t, y: d.wave_gyro_hybrid_degraded.map(r => r[axis]), line: { width: 1.4, color: colors.violet, dash: 'dot' } });
+      const timeAnnotations = (variant === 'B3' && !d.wave_gyro_b3)
+        ? [{ x: 0.99, y: 0.99, xref: 'paper', yref: 'paper', xanchor: 'right', yanchor: 'top', text: 'B3 waveform not exported (showing Truth & Measured)', showarrow: false, font: { size: 9, color: '#8795a7' } }]
+        : [];
+      plot('result-time-chart', timeTraces, {
+        xaxis: { ...baseLayout.xaxis, title: 'Time (s)' },
+        yaxis: { ...baseLayout.yaxis, title: 'Angular rate (rad/s)' },
+        annotations: timeAnnotations,
+        margin: { l: 60, r: 15, t: 18, b: 42 }
+      });
+    } else if (resItem?.figure_file) {
+      renderFigureImage('result-time-chart', resItem.figure_file, resItem.id);
+    } else {
+      emptyPlot('result-time-chart', 'No preview');
     }
+  }
 
-    // Figure 4: Evaluation Metrics Table
+  function renderFig2() {
+    if (!window.Plotly) return;
+    const resId = el('fig2-dataset')?.value || selectedDataset;
+    const d = dataById[resId] || null;
+    const axis = 2;
+    const variant = el('fig2-variant')?.value || 'all';
+    if (d) {
+      const freq = d.gyro_psd_frequency || [];
+      const psdTraces = [];
+      if (d.gyro_psd_meas) psdTraces.push({ type: 'scatter', mode: 'lines', name: variant === 'B0' ? 'Measured (B0) PSD' : 'Measured PSD', x: freq, y: d.gyro_psd_meas.map(r => r[axis]), line: { width: 1.2, color: '#aebac8' } });
+      if (d.gyro_psd_b1 && matchesVariant('B1', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 PSD', x: freq, y: d.gyro_psd_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
+      if (d.gyro_psd_b3 && matchesVariant('B3', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B3 PSD', x: freq, y: d.gyro_psd_b3.map(r => r[axis]), line: { width: 1.7, color: '#17becf' } });
+      if (d.gyro_psd_hybrid && matchesVariant('Hybrid', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid PSD', x: freq, y: d.gyro_psd_hybrid.map(r => r[axis]), line: { width: 2.0, color: colors.blue } });
+      if (d.gyro_psd_hybrid_degraded && matchesVariant('Hybrid_degraded', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded PSD', x: freq, y: d.gyro_psd_hybrid_degraded.map(r => r[axis]), line: { width: 1.3, color: colors.violet, dash: 'dot' } });
+      if (d.gyro_psd_true) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth PSD', x: freq, y: d.gyro_psd_true.map(r => r[axis]), line: { width: 1.2, color: colors.teal, dash: 'dash' } });
+      const psdAnnotations = [
+        { x: 40, y: 1, yref: 'paper', text: '0–80 Hz', showarrow: false, font: { size: 8, color: '#5d83ac' } },
+        { x: 500, y: 1, yref: 'paper', text: '100–900 Hz', showarrow: false, font: { size: 8, color: '#ae8749' } }
+      ];
+      if (variant === 'B3' && !d.gyro_psd_b3) {
+        psdAnnotations.push({ x: 0.99, y: 0.92, xref: 'paper', yref: 'paper', xanchor: 'right', yanchor: 'top', text: 'B3 PSD not exported (showing Truth & Measured)', showarrow: false, font: { size: 9, color: '#8795a7' } });
+      }
+      plot('result-psd-chart', psdTraces, {
+        xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000] },
+        yaxis: { ...baseLayout.yaxis, title: 'Power spectral density', type: 'log' },
+        shapes: [
+          { type: 'rect', xref: 'x', yref: 'paper', x0: 0, x1: 80, y0: 0, y1: 1, fillcolor: 'rgba(42,121,193,.07)', line: { width: 0 } },
+          { type: 'rect', xref: 'x', yref: 'paper', x0: 100, x1: 900, y0: 0, y1: 1, fillcolor: 'rgba(218,160,67,.055)', line: { width: 0 } }
+        ],
+        annotations: psdAnnotations,
+        margin: { l: 62, r: 12, t: 26, b: 42 }
+      });
+    } else {
+      emptyPlot('result-psd-chart', 'No PSD data');
+    }
+  }
+
+  function renderFig3() {
+    if (!window.Plotly) return;
+    const suite = el('fig3-suite')?.value || 'all';
+    const variant = el('fig3-variant')?.value || 'all';
+    const evalAll = allEvalRows(suite);
+    const gateRows = evalAll.filter(r =>
+      (suite === 'all' || r.suite === suite) &&
+      String(r.sensor).toLowerCase() === 'gyro' &&
+      matchesVariant(r.method || r.variant, variant) &&
+      r.M2_ms !== null && r.M2_ms !== undefined &&
+      r.M3_db !== null && r.M3_db !== undefined
+    );
+    const methodOrder = ['B0', 'B1', 'B3', 'B3_degraded', 'B3_Q10', 'B3_Q20', 'B3_Q30', 'Hybrid', 'Hybrid_degraded'];
+    const mColors = {
+      B0: colors.slate,
+      B1: colors.amber,
+      B3: colors.teal,
+      B3_degraded: '#6ea8a1',
+      B3_Q10: '#2ca02c',
+      B3_Q20: '#17becf',
+      B3_Q30: colors.teal,
+      Hybrid: colors.blue,
+      Hybrid_degraded: colors.violet
+    };
+    const gateTraces = methodOrder.map(m => {
+      const sub = gateRows.filter(r => (r.method || r.variant) === m);
+      if (!sub.length) return null;
+      return {
+        type: 'scatter', mode: 'markers', name: m,
+        x: sub.map(r => Number(r.M2_ms)),
+        y: sub.map(r => Number(r.M3_db)),
+        text: sub.map(r => `${r.dataset} (${m})<br>M1=${safeNumber(r.M1, 4)} °/s`),
+        marker: { size: m.startsWith('Hybrid') ? 10 : 8, color: mColors[m] || colors.blue },
+        hovertemplate: '%{text}<br>M2=%{x:.2f} ms<br>M3=%{y:.2f} dB<extra></extra>'
+      };
+    }).filter(Boolean);
+
+    if (gateTraces.length) {
+      plot('result-gate-chart', gateTraces, {
+        xaxis: { ...baseLayout.xaxis, title: 'M2 delay (ms)' },
+        yaxis: { ...baseLayout.yaxis, title: 'M3 residual vibration (dB)' },
+        shapes: [
+          { type: 'rect', xref: 'x', yref: 'paper', x0: 0, x1: 3, y0: 0, y1: 1, fillcolor: 'rgba(42,150,105,.07)', line: { width: 0 } },
+          { type: 'line', xref: 'x', yref: 'paper', x0: 3, x1: 3, y0: 0, y1: 1, line: { color: '#c58b39', dash: 'dash', width: 1.2 } }
+        ],
+        annotations: [{ x: 1.45, y: 0.04, yref: 'paper', text: 'M2 ≤ 3 ms', showarrow: false, font: { size: 8, color: '#4a9a7c' } }],
+        margin: { l: 60, r: 12, t: 16, b: 44 },
+        hovermode: 'closest'
+      });
+    } else {
+      emptyPlot('result-gate-chart', 'No M2/M3 scatter data available');
+    }
+  }
+
+  function renderMetricsTable() {
+    const suite = el('metrics-suite')?.value || 'all';
+    const sensor = el('metrics-sensor')?.value || 'gyro';
+    const variant = metricsVariant;
     const rows = allEvalRows(suite).filter(r =>
       (suite === 'all' || r.suite === suite) &&
       String(r.sensor).toLowerCase() === sensor &&
@@ -881,8 +849,9 @@
         </tr>`;
       }).join('') || '<tr><td colspan="8">No evaluation metrics available.</td></tr>';
     }
+  }
 
-    // Nominal vs Degraded summary cards (Gyroscope across all suites)
+  function renderNominalDegradedSummary() {
     const gyroAll = allEvalRows().filter(r => String(r.sensor).toLowerCase() === 'gyro');
     const calcSummary = (methodName) => {
       const sub = gyroAll.filter(r => (r.method || r.variant) === methodName);
@@ -906,6 +875,16 @@
       el('degraded-summary-pill').textContent = `${deg.passCnt} / ${deg.n} PASS`;
       el('degraded-summary-pill').className = `pill ${deg.passCnt === deg.n ? 'pill-green' : 'pill-amber'}`;
     }
+  }
+
+  function renderResults() {
+    renderCrossLpfSummary();
+    renderFig1();
+    renderFig2();
+    renderFig3();
+    renderHeatmap();
+    renderMetricsTable();
+    renderNominalDegradedSummary();
   }
 
   // Sandbox: faithful browser port of src/algorithm/rpm_b3/core.py (tan-bilinear Direct Form I) + hybrid.py (Butterworth 2nd-order LPF 110 Hz)
@@ -1081,75 +1060,6 @@
     ]);
     downloadBlob('evaluation_metrics_all.csv', '\ufeff' + [heads.join(','), ...rows.map(r => r.map(csvEscape).join(','))].join('\n'), 'text/csv;charset=utf-8');
   }
-  function parseCsvLine(line) {
-    const out = []; let cur = '', q = false;
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      if (c === '"' && line[i + 1] === '"' && q) { cur += '"'; i++; }
-      else if (c === '"') q = !q;
-      else if (c === ',' && !q) { out.push(cur); cur = ''; }
-      else cur += c;
-    }
-    out.push(cur);
-    return out;
-  }
-  function importResults() { el('results-file-input').click(); }
-  function normalizeImportedRecords(data) {
-    let records = [];
-    if (Array.isArray(data) && data.length && Array.isArray(data[0])) {
-      const header = data[0].map(x => String(x).toLowerCase().trim());
-      records = data.slice(1).map(row => Object.fromEntries(header.map((h, i) => [h, row[i]])));
-    } else if (Array.isArray(data) && data.length && typeof data[0] === 'object') records = data;
-    else if (data && typeof data === 'object') records = Array.isArray(data.results) ? data.results : Array.isArray(data.common) ? [...(data.common || []), ...(data.stress || []), ...(data.advanced || [])] : Array.isArray(data.scores) ? data.scores : [];
-    const pick = (obj, keys) => {
-      const entries = Object.entries(obj || {});
-      for (const k of keys) {
-        const found = entries.find(([name]) => name.toLowerCase().replace(/[^a-z0-9]/g, '') === k || name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(k));
-        if (found) return found[1];
-      }
-      return '—';
-    };
-    return records.map(r => ({
-      dataset: pick(r, ['dataset', 'name', 'case', 'maneuver']),
-      method: pick(r, ['method', 'variant', 'methodname', 'team']),
-      m0: pick(r, ['m0', 'bias']),
-      m1: pick(r, ['m1']),
-      m2: pick(r, ['m2', 'delay', 'delayms']),
-      m3: pick(r, ['m3', 'residualvibration']),
-      status: pick(r, ['eligible', 'gate', 'status', 'result'])
-    })).filter(r => [r.dataset, r.method, r.m0, r.m1, r.m2, r.m3, r.status].some(v => v !== '—'));
-  }
-  function showImportedRecords(records, fileName) {
-    const panel = el('imported-results-panel');
-    if (!records.length) { panel.hidden = true; toast('No recognizable evaluation table found in file'); return; }
-    el('imported-results-summary').textContent = `File ${fileName}: ${records.length} records.`;
-    el('imported-results-table-body').innerHTML = records.map(r => {
-      const st = String(r.status);
-      const cls = /pass|yes/i.test(st) ? 'pill-green' : /fail|no/i.test(st) ? 'pill-red' : 'pill-neutral';
-      return `<tr><td>${escapeHtml(r.dataset)}</td><td>${escapeHtml(r.method)}</td><td>${escapeHtml(r.m0)}</td><td>${escapeHtml(r.m1)}</td><td>${escapeHtml(r.m2)}</td><td>${escapeHtml(r.m3)}</td><td><span class="pill ${cls}">${escapeHtml(st)}</span></td></tr>`;
-    }).join('');
-    panel.hidden = false;
-    toast('Loaded ' + records.length + ' evaluation records');
-  }
-  function handleResultsFile(file) {
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const txt = String(reader.result);
-        let data;
-        if (file.name.toLowerCase().endsWith('.json')) data = JSON.parse(txt);
-        else {
-          const lines = txt.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
-          data = [parseCsvLine(lines[0]), ...lines.slice(1).map(parseCsvLine)];
-        }
-        lastResultsImport = data;
-        showImportedRecords(normalizeImportedRecords(data), file.name);
-      } catch (e) { toast('Failed to read file: ' + e.message); }
-    };
-    reader.readAsText(file);
-  }
-
   async function refreshFromHttpIfNeeded() {
     if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
     const getJson = async (url) => {
@@ -1175,16 +1085,20 @@
   }
 
   function bind() {
-    ['filter-group', 'filter-scenario', 'filter-profile', 'filter-status', 'filter-search'].forEach(id =>
+    ['filter-group', 'filter-scenario', 'filter-status', 'filter-search'].forEach(id =>
       el(id).addEventListener(id === 'filter-search' ? 'input' : 'change', renderDatasetTable)
     );
+    el('filter-profile').addEventListener('change', () => {
+      levelPresetProfiles = null;
+      renderDatasetTable();
+    });
     const levelConfigs = {
-      all: { profiles: null, scenario: 'all' },
-      none: { profiles: ['nominal', 'none'], scenario: 'all' },
-      mild: { profiles: ['mild'], scenario: 'all' },
-      medium: { profiles: ['medium'], scenario: 'all' },
-      hard: { profiles: ['hard'], scenario: 'all' },
-      mismatch: { profiles: null, scenario: 'motor_mismatch' }
+      all: { profiles: null, selectValue: 'all', scenario: 'all' },
+      none: { profiles: ['nominal', 'none'], selectValue: 'all', scenario: 'all' },
+      mild: { profiles: ['mild'], selectValue: 'mild', scenario: 'all' },
+      medium: { profiles: ['medium'], selectValue: 'medium', scenario: 'all' },
+      hard: { profiles: ['hard'], selectValue: 'hard', scenario: 'all' },
+      mismatch: { profiles: null, selectValue: 'all', scenario: 'motor_mismatch' }
     };
     document.querySelectorAll('[data-level-select]').forEach(btn => btn.addEventListener('click', () => {
       document.querySelectorAll('[data-level-select]').forEach(x => x.classList.toggle('active', x === btn));
@@ -1193,11 +1107,10 @@
       if (el('filter-status')) el('filter-status').value = 'all';
       if (el('filter-search')) el('filter-search').value = '';
       if (el('filter-scenario')) el('filter-scenario').value = cfg.scenario;
+      levelPresetProfiles = cfg.selectValue === 'all' ? cfg.profiles : null;
       const profSel = el('filter-profile');
       if (profSel) {
-        Array.from(profSel.options).forEach(opt => {
-          opt.selected = cfg.profiles ? cfg.profiles.includes(opt.value) : false;
-        });
+        profSel.value = Array.from(profSel.options).some(o => o.value === cfg.selectValue) ? cfg.selectValue : 'all';
       }
       renderDatasetTable();
       const matches = filteredDatasets();
@@ -1206,11 +1119,31 @@
         selectDataset((withPreview || matches[0]).id);
       }
     }));
+    document.querySelectorAll('[data-cross-variant]').forEach(btn => btn.addEventListener('click', () => {
+      crossVariant = btn.dataset.crossVariant || 'all';
+      document.querySelectorAll('[data-cross-variant]').forEach(x => {
+        const active = x === btn;
+        x.classList.toggle('active', active);
+        x.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      renderCrossLpfSummary();
+    }));
     el('cross-lpf-scope')?.addEventListener('change', renderCrossLpfSummary);
+    document.querySelectorAll('[data-metrics-variant]').forEach(btn => btn.addEventListener('click', () => {
+      metricsVariant = btn.dataset.metricsVariant || 'all';
+      document.querySelectorAll('[data-metrics-variant]').forEach(x => {
+        const active = x === btn;
+        x.classList.toggle('active', active);
+        x.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      renderMetricsTable();
+    }));
+    ['metrics-suite', 'metrics-sensor'].forEach(id => el(id)?.addEventListener('change', renderMetricsTable));
     el('selected-dataset').addEventListener('change', e => selectDataset(e.target.value));
-    ['results-dataset', 'results-axis', 'results-suite', 'results-sensor', 'results-variant', 'heatmap-metric'].forEach(id =>
-      el(id)?.addEventListener('change', renderResults)
-    );
+    ['fig1-dataset', 'fig1-variant', 'results-axis'].forEach(id => el(id)?.addEventListener('change', renderFig1));
+    ['fig2-dataset', 'fig2-variant'].forEach(id => el(id)?.addEventListener('change', renderFig2));
+    ['fig3-suite', 'fig3-variant'].forEach(id => el(id)?.addEventListener('change', renderFig3));
+    el('heatmap-metric')?.addEventListener('change', renderHeatmap);
     el('show-pref').addEventListener('change', () => plotTrajectory(current()));
     el('trajectory-projection').addEventListener('change', () => plotTrajectory(current()));
     document.querySelectorAll('[data-motor-unit]').forEach(b => b.addEventListener('click', () => {
@@ -1223,8 +1156,6 @@
     el('compare-scenario').addEventListener('change', renderProfileCompare);
     el('download-filtered-csv').addEventListener('click', exportFilteredCsv);
     el('export-results-csv').addEventListener('click', exportResultsCsv);
-    el('import-results-json').addEventListener('click', importResults);
-    el('results-file-input').addEventListener('change', e => handleResultsFile(e.target.files[0]));
     el('run-sandbox').addEventListener('click', runSandbox);
     document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
       const text = b.dataset.copy;

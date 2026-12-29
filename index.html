@@ -298,41 +298,6 @@
           <div class="formula-box">\(\text{rpm}_d[n]=\text{rpm}[n-d]\cdot(1+0.01\,w[n])\)<small>d = round(0.002 · fs), w[n] ~ N(0,1)</small></div>
         </div>
       </div>
-      <div class="section-heading">
-        <div>
-          <h2>NPZ Tensor Schema</h2>
-        </div>
-      </div>
-      <div class="two-column-grid schema-grid">
-        <div class="panel">
-          <div class="schema-header">
-            <h3>Input</h3>
-          </div>
-          <table class="mini-table">
-            <tbody>
-              <tr><td><code>t</code></td><td><code>(N,)</code></td><td>s</td><td>Timestamp</td></tr>
-              <tr><td><code>gyro_meas</code></td><td><code>(N, 3)</code></td><td>rad/s</td><td>Gyro (FLU)</td></tr>
-              <tr><td><code>acc_meas</code></td><td><code>(N, 3)</code></td><td>m/s²</td><td>Accel (FLU)</td></tr>
-              <tr><td><code>motor_speed</code></td><td><code>(N, 4)</code></td><td>rad/s</td><td>Rotor speed</td></tr>
-              <tr><td><code>meta</code></td><td>JSON</td><td>—</td><td><span class="mono">fs</span>, seed, frame</td></tr>
-            </tbody>
-          </table>
-        </div>
-        <div class="panel">
-          <div class="schema-header">
-            <h3>Output &amp; Truth</h3>
-          </div>
-          <table class="mini-table">
-            <tbody>
-              <tr><td><code>gyro_filt</code></td><td><code>(N, 3)</code></td><td>rad/s</td><td>Filtered gyro</td></tr>
-              <tr><td><code>acc_filt</code></td><td><code>(N, 3)</code></td><td>m/s²</td><td>Filtered accel</td></tr>
-              <tr><td><code>gyro_true / vib / noise</code></td><td><code>(N, 3)</code></td><td>rad/s</td><td>Components</td></tr>
-              <tr><td><code>acc_true / vib / noise</code></td><td><code>(N, 3)</code></td><td>m/s²</td><td>Components</td></tr>
-              <tr><td><code>p, p_ref, yaw_ref</code></td><td><code>(N, 3)/(N,)</code></td><td>m / rad</td><td>Trajectory</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
     </section>
 
     <!-- DATA GENERATOR -->
@@ -481,7 +446,8 @@
           <label class="filter-field">Scenario<select id="filter-scenario">
               <option value="all">All</option>
             </select></label>
-          <label class="filter-field">Level<select id="filter-profile" multiple size="3">
+          <label class="filter-field">Level<select id="filter-profile">
+              <option value="all">All</option>
             </select></label>
           <label class="filter-field">Status<select id="filter-status">
               <option value="all">All</option>
@@ -517,20 +483,6 @@
         </div>
       </div>
       <div class="profile-grid" id="profile-cards"></div>
-      <div class="table-wrap panel" style="margin-top:14px">
-        <table class="data-table scenario-table">
-          <thead>
-            <tr>
-              <th>Scenario</th>
-              <th>Group</th>
-              <th>Seed</th>
-              <th>Description</th>
-              <th>Initial Hover</th>
-            </tr>
-          </thead>
-          <tbody id="scenario-table-body"></tbody>
-        </table>
-      </div>
 
       <div class="section-heading">
         <div>
@@ -705,41 +657,27 @@
         </div>
       </div>
 
-      <div class="results-toolbar panel">
-        <div class="chart-controls">
-          <label class="inline-control">Dataset<select id="results-dataset"></select></label>
-          <label class="inline-control">Suite<select id="results-suite">
-              <option value="all">All Suites</option>
-              <option value="common">common (4)</option>
-              <option value="stress">stress (8)</option>
-              <option value="advanced">advanced19 (19)</option>
-              <option value="rpm_b3_common_q">rpm_b3 Q=10/20/30</option>
-              <option value="rpm_b3_hybrid_test">rpm_b3 5-Case Test</option>
-            </select></label>
-          <label class="inline-control">Sensor<select id="results-sensor">
-              <option value="gyro">Gyroscope</option>
-              <option value="acc">Accelerometer</option>
-            </select></label>
-          <label class="inline-control">Variant<select id="results-variant">
-              <option value="all">All</option>
-              <option value="B0">B0</option>
-              <option value="B1">B1</option>
-              <option value="B3">B3</option>
-              <option value="Hybrid">Hybrid</option>
-            </select></label>
-        </div>
-      </div>
-
       <div class="results-grid">
         <div class="panel chart-panel result-chart-wide">
           <div class="chart-heading">
             <div><span class="figure-label">FIGURE 1</span>
               <h3>Time-Domain Comparison</h3>
-            </div><label class="inline-control">Axis<select id="results-axis">
-                <option value="0">X</option>
-                <option value="1">Y</option>
-                <option value="2" selected>Z</option>
-              </select></label>
+            </div>
+            <div class="chart-controls">
+              <label class="inline-control">Dataset<select id="fig1-dataset"></select></label>
+              <label class="inline-control">Variant<select id="fig1-variant">
+                  <option value="all">All</option>
+                  <option value="B0">B0</option>
+                  <option value="B1">B1</option>
+                  <option value="B3">B3</option>
+                  <option value="Hybrid">Hybrid</option>
+                </select></label>
+              <label class="inline-control">Axis<select id="results-axis">
+                  <option value="0">X</option>
+                  <option value="1">Y</option>
+                  <option value="2" selected>Z</option>
+                </select></label>
+            </div>
           </div>
           <div id="result-time-chart" class="plot chart-lg"></div>
         </div>
@@ -748,6 +686,16 @@
             <div><span class="figure-label">FIGURE 2</span>
               <h3>Power Spectral Density</h3>
             </div>
+            <div class="chart-controls">
+              <label class="inline-control">Dataset<select id="fig2-dataset"></select></label>
+              <label class="inline-control">Variant<select id="fig2-variant">
+                  <option value="all">All</option>
+                  <option value="B0">B0</option>
+                  <option value="B1">B1</option>
+                  <option value="B3">B3</option>
+                  <option value="Hybrid">Hybrid</option>
+                </select></label>
+            </div>
           </div>
           <div id="result-psd-chart" class="plot chart-md"></div>
         </div>
@@ -755,6 +703,23 @@
           <div class="chart-heading">
             <div><span class="figure-label">FIGURE 3</span>
               <h3>Latency vs. Attenuation (M2 vs. M3)</h3>
+            </div>
+            <div class="chart-controls">
+              <label class="inline-control">Suite<select id="fig3-suite">
+                  <option value="all">All Suites</option>
+                  <option value="common">common (4)</option>
+                  <option value="stress">stress (8)</option>
+                  <option value="advanced">advanced19 (19)</option>
+                  <option value="rpm_b3_common_q">rpm_b3 Q=10/20/30</option>
+                  <option value="rpm_b3_hybrid_test">rpm_b3 5-Case Test</option>
+                </select></label>
+              <label class="inline-control">Variant<select id="fig3-variant">
+                  <option value="all">All</option>
+                  <option value="B0">B0</option>
+                  <option value="B1">B1</option>
+                  <option value="B3">B3</option>
+                  <option value="Hybrid">Hybrid</option>
+                </select></label>
             </div>
           </div>
           <div id="result-gate-chart" class="plot chart-md"></div>
@@ -810,78 +775,41 @@
         <div>
           <h2>Hybrid LPF Sweep Summary (n = 20)</h2>
         </div>
-        <label class="inline-control">Scope<select id="cross-lpf-scope">
-            <option value="key">Key variants</option>
-            <option value="all_cases">All 14 variants</option>
-            <option value="resonance_drift">resonance_drift (8)</option>
-            <option value="ringdown">ringdown (4)</option>
-            <option value="rpm_telemetry">rpm_telemetry (8)</option>
-          </select></label>
       </div>
-      <div class="table-wrap panel">
-        <table class="data-table" id="cross-lpf-summary-table">
-          <thead>
-            <tr>
-              <th>Scope</th>
-              <th>Challenge</th>
-              <th>Variant</th>
-              <th>Passed</th>
-              <th>Mean M0</th>
-              <th>Mean M1</th>
-              <th>Max M2 (ms)</th>
-              <th>Mean M3 (dB)</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <div class="section-heading">
-        <div>
-          <h2>Wide Gyro Summary</h2>
+      <div class="panel table-panel">
+        <div class="table-panel-bar">
+          <div class="variant-tabs" role="tablist" aria-label="Hybrid LPF Sweep Variant Filter">
+            <button type="button" class="variant-tab active" role="tab" aria-selected="true" data-cross-variant="all">All</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-cross-variant="B0">B0</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-cross-variant="B1">B1</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-cross-variant="B3">B3</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-cross-variant="Hybrid">Hybrid</button>
+          </div>
+          <label class="inline-control">Scope<select id="cross-lpf-scope">
+              <option value="key">Key variants</option>
+              <option value="all_cases">All 14 variants</option>
+              <option value="resonance_drift">resonance_drift (8)</option>
+              <option value="ringdown">ringdown (4)</option>
+              <option value="rpm_telemetry">rpm_telemetry (8)</option>
+            </select></label>
         </div>
-      </div>
-      <div class="table-wrap panel">
-        <table class="data-table compact-table" id="adv19-wide-table">
-          <thead>
-            <tr>
-              <th>Dataset</th>
-              <th>Level</th>
-              <th>Duration (s)</th>
-              <th>Samples</th>
-              <th>B1 M1 / M2 / M3</th>
-              <th>Hybrid M1 / M2 / M3</th>
-              <th>Degraded M1 / M2 / M3</th>
-              <th>Δ vs B1 (dB)</th>
-              <th>Gate</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <div class="section-heading">
-        <div>
-          <h2>DataGen Validation (5 Cases)</h2>
+        <div class="table-wrap">
+          <table class="data-table" id="cross-lpf-summary-table">
+            <thead>
+              <tr>
+                <th>Scope</th>
+                <th>Challenge</th>
+                <th>Variant</th>
+                <th>Passed</th>
+                <th>Mean M0</th>
+                <th>Mean M1</th>
+                <th>Max M2 (ms)</th>
+                <th>Mean M3 (dB)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
         </div>
-      </div>
-      <div class="table-wrap panel">
-        <table class="data-table compact-table" id="rpm-datagen-val-table">
-          <thead>
-            <tr>
-              <th>Dataset</th>
-              <th>Level</th>
-              <th>Duration (s)</th>
-              <th>Seed</th>
-              <th>RPM Range (Hz)</th>
-              <th>RPM Err RMS (Hz)</th>
-              <th>Track RMSE (m)</th>
-              <th>Gyro Vib RMS</th>
-              <th>Acc Vib RMS</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
       </div>
 
       <div class="section-heading">
@@ -889,41 +817,45 @@
           <h2>Metrics Table (M0–M3)</h2>
         </div><span class="muted-label" id="results-table-subtitle"></span>
       </div>
-      <div class="table-wrap panel">
-        <table class="data-table" id="results-metrics-table">
-          <thead>
-            <tr>
-              <th>Dataset</th>
-              <th>Method</th>
-              <th>Sensor</th>
-              <th>M0</th>
-              <th>M1</th>
-              <th>M2 (ms)</th>
-              <th>M3 (dB)</th>
-              <th>Gate</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div id="imported-results-panel" class="panel content-panel imported-results-panel" hidden>
-        <div class="eyebrow">IMPORT</div>
-        <h3>Imported Records</h3>
-        <p id="imported-results-summary" class="small-note"></p>
+      <div class="panel table-panel">
+        <div class="table-panel-bar">
+          <div class="variant-tabs" role="tablist" aria-label="Metrics Table Variant Filter">
+            <button type="button" class="variant-tab active" role="tab" aria-selected="true" data-metrics-variant="all">All</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B0">B0</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B1">B1</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B3">B3</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="Hybrid">Hybrid</button>
+          </div>
+          <div class="chart-controls">
+            <label class="inline-control">Suite<select id="metrics-suite">
+                <option value="all">All Suites</option>
+                <option value="common">common (4)</option>
+                <option value="stress">stress (8)</option>
+                <option value="advanced">advanced19 (19)</option>
+                <option value="rpm_b3_common_q">rpm_b3 Q=10/20/30</option>
+                <option value="rpm_b3_hybrid_test">rpm_b3 5-Case Test</option>
+              </select></label>
+            <label class="inline-control">Sensor<select id="metrics-sensor">
+                <option value="gyro">Gyroscope</option>
+                <option value="acc">Accelerometer</option>
+              </select></label>
+          </div>
+        </div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table" id="results-metrics-table">
             <thead>
               <tr>
                 <th>Dataset</th>
                 <th>Method</th>
+                <th>Sensor</th>
                 <th>M0</th>
                 <th>M1</th>
-                <th>M2</th>
-                <th>M3</th>
-                <th>Status</th>
+                <th>M2 (ms)</th>
+                <th>M3 (dB)</th>
+                <th>Gate</th>
               </tr>
             </thead>
-            <tbody id="imported-results-table-body"></tbody>
+            <tbody></tbody>
           </table>
         </div>
       </div>
@@ -944,8 +876,7 @@
         </div>
       </div>
       <div class="download-row"><button class="button button-outline button-small" id="export-results-csv">↓ Export
-          CSV</button><button class="button button-outline button-small" id="import-results-json">Import
-          JSON / CSV</button><input id="results-file-input" type="file" accept=".json,.csv,application/json,text/csv" hidden>
+          CSV</button>
       </div>
     </section>
 
