@@ -25,3 +25,9 @@ data/tests/**/*.npz
 
 # Streamlit secrets (never commit)
 .streamlit/secrets.toml
+
+docs/web_data_audit.md
+docs/writing-block.md
+submissions/
+web/assets/data/npz/
+web/assets/downloads/

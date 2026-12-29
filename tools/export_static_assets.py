@@ -48,6 +48,15 @@ def name_to_global(name: str) -> str:
     }[name]
 
 
+def round_sig(arr: np.ndarray, sig: int = 5) -> list:
+    """Round floats to significant digits so tiny PSD values keep their exponent."""
+    a = np.asarray(arr, dtype=float)
+    return [
+        [float(f"{x:.{sig}g}") if np.isfinite(x) and x > 0.0 else (0.0 if x == 0.0 else None) for x in row]
+        for row in a
+    ]
+
+
 def js_payload(name: str, payload) -> None:
     (WEB_DATA / f"{name}.js").write_text(
         f"window.{name_to_global(name)} = "
@@ -285,9 +294,9 @@ def export_dataset(group: str, name: str, input_path: Path, truth_path: Path, co
         "wave_acc_meas": np.round(acc_meas[wix], 5).tolist(),
         "wave_acc_b1": np.round(acc_b1[wix], 5).tolist(),
         "gyro_psd_frequency": np.round(psd_freq[psd_ix], 5).tolist(),
-        "gyro_psd_true": np.round(psd_true[psd_ix, :], 10).tolist(),
-        "gyro_psd_meas": np.round(psd_meas[psd_ix, :], 10).tolist(),
-        "gyro_psd_b1": np.round(psd_b1[psd_ix, :], 10).tolist(),
+        "gyro_psd_true": round_sig(psd_true[psd_ix, :], 5),
+        "gyro_psd_meas": round_sig(psd_meas[psd_ix, :], 5),
+        "gyro_psd_b1": round_sig(psd_b1[psd_ix, :], 5),
         "motor_hz_min": motor_hz_min,
         "motor_hz_max": motor_hz_max,
         "gyro_vib_rms": gyro_vib_rms,
@@ -301,7 +310,7 @@ def export_dataset(group: str, name: str, input_path: Path, truth_path: Path, co
             "acc_hybrid": np.round(sub_hybrid["acc_filt"][ix], 5).tolist(),
             "wave_gyro_hybrid": np.round(sub_hybrid["gyro_filt"][wix], 6).tolist(),
             "wave_acc_hybrid": np.round(sub_hybrid["acc_filt"][wix], 5).tolist(),
-            "gyro_psd_hybrid": np.round(psd_hyb[psd_ix, :], 10).tolist(),
+            "gyro_psd_hybrid": round_sig(psd_hyb[psd_ix, :], 5),
         })
 
     if sub_deg is not None:
@@ -309,7 +318,7 @@ def export_dataset(group: str, name: str, input_path: Path, truth_path: Path, co
         dataset_preview.update({
             "gyro_hybrid_degraded": np.round(sub_deg["gyro_filt"][ix], 6).tolist(),
             "wave_gyro_hybrid_degraded": np.round(sub_deg["gyro_filt"][wix], 6).tolist(),
-            "gyro_psd_hybrid_degraded": np.round(psd_deg[psd_ix, :], 10).tolist(),
+            "gyro_psd_hybrid_degraded": round_sig(psd_deg[psd_ix, :], 5),
         })
 
     # Optional static download copies inside web/assets/downloads/ (avoids ../ 404)

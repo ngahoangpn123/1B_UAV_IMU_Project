@@ -735,13 +735,48 @@
     const variant = el('fig2-variant')?.value || 'all';
     if (d) {
       const freq = d.gyro_psd_frequency || [];
+      const toLogY = (arr) => arr.map(r => (r[axis] > 0 && Number.isFinite(r[axis])) ? r[axis] : null);
       const psdTraces = [];
-      if (d.gyro_psd_meas) psdTraces.push({ type: 'scatter', mode: 'lines', name: variant === 'B0' ? 'Measured (B0) PSD' : 'Measured PSD', x: freq, y: d.gyro_psd_meas.map(r => r[axis]), line: { width: 1.2, color: '#aebac8' } });
-      if (d.gyro_psd_b1 && matchesVariant('B1', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 PSD', x: freq, y: d.gyro_psd_b1.map(r => r[axis]), line: { width: 1.5, color: colors.amber } });
-      if (d.gyro_psd_b3 && matchesVariant('B3', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B3 PSD', x: freq, y: d.gyro_psd_b3.map(r => r[axis]), line: { width: 1.7, color: '#17becf' } });
-      if (d.gyro_psd_hybrid && matchesVariant('Hybrid', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid PSD', x: freq, y: d.gyro_psd_hybrid.map(r => r[axis]), line: { width: 2.0, color: colors.blue } });
-      if (d.gyro_psd_hybrid_degraded && matchesVariant('Hybrid_degraded', variant)) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded PSD', x: freq, y: d.gyro_psd_hybrid_degraded.map(r => r[axis]), line: { width: 1.3, color: colors.violet, dash: 'dot' } });
-      if (d.gyro_psd_true) psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth PSD', x: freq, y: d.gyro_psd_true.map(r => r[axis]), line: { width: 1.2, color: colors.teal, dash: 'dash' } });
+      let yMax = 0;
+      let measMin = Infinity;
+      const trackBounds = (vals, isMeas = false) => {
+        for (const v of vals) {
+          if (v !== null && v > 0 && Number.isFinite(v)) {
+            if (v > yMax) yMax = v;
+            if (isMeas && v < measMin) measMin = v;
+          }
+        }
+      };
+      if (d.gyro_psd_meas) {
+        const y = toLogY(d.gyro_psd_meas);
+        trackBounds(y, true);
+        psdTraces.push({ type: 'scatter', mode: 'lines', name: variant === 'B0' ? 'Measured (B0) PSD' : 'Measured PSD', x: freq, y, line: { width: 1.2, color: '#aebac8' } });
+      }
+      if (d.gyro_psd_b1 && matchesVariant('B1', variant)) {
+        const y = toLogY(d.gyro_psd_b1);
+        trackBounds(y);
+        psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B1 PSD', x: freq, y, line: { width: 1.5, color: colors.amber } });
+      }
+      if (d.gyro_psd_b3 && matchesVariant('B3', variant)) {
+        const y = toLogY(d.gyro_psd_b3);
+        trackBounds(y);
+        psdTraces.push({ type: 'scatter', mode: 'lines', name: 'B3 PSD', x: freq, y, line: { width: 1.7, color: '#17becf' } });
+      }
+      if (d.gyro_psd_hybrid && matchesVariant('Hybrid', variant)) {
+        const y = toLogY(d.gyro_psd_hybrid);
+        trackBounds(y);
+        psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid PSD', x: freq, y, line: { width: 2.0, color: colors.blue } });
+      }
+      if (d.gyro_psd_hybrid_degraded && matchesVariant('Hybrid_degraded', variant)) {
+        const y = toLogY(d.gyro_psd_hybrid_degraded);
+        trackBounds(y);
+        psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Hybrid_degraded PSD', x: freq, y, line: { width: 1.3, color: colors.violet, dash: 'dot' } });
+      }
+      if (d.gyro_psd_true) {
+        const y = toLogY(d.gyro_psd_true);
+        trackBounds(y);
+        psdTraces.push({ type: 'scatter', mode: 'lines', name: 'Truth PSD', x: freq, y, line: { width: 1.2, color: colors.teal, dash: 'dash' } });
+      }
       const psdAnnotations = [
         { x: 40, y: 1, yref: 'paper', text: '0–80 Hz', showarrow: false, font: { size: 8, color: '#5d83ac' } },
         { x: 500, y: 1, yref: 'paper', text: '100–900 Hz', showarrow: false, font: { size: 8, color: '#ae8749' } }
@@ -749,15 +784,18 @@
       if (variant === 'B3' && !d.gyro_psd_b3) {
         psdAnnotations.push({ x: 0.99, y: 0.92, xref: 'paper', yref: 'paper', xanchor: 'right', yanchor: 'top', text: 'B3 PSD not exported (showing Truth & Measured)', showarrow: false, font: { size: 9, color: '#8795a7' } });
       }
+      const yHi = yMax > 0 ? Math.ceil(Math.log10(yMax * 2)) : 0;
+      const yLoBase = Number.isFinite(measMin) ? Math.floor(Math.log10(measMin)) - 2 : yHi - 9;
+      const yLo = Math.max(-12, Math.min(yLoBase, yHi - 4));
       plot('result-psd-chart', psdTraces, {
-        xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000] },
-        yaxis: { ...baseLayout.yaxis, title: 'Power spectral density', type: 'log' },
+        xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000], autorange: false, minallowed: 0, maxallowed: 1000 },
+        yaxis: { ...baseLayout.yaxis, title: 'PSD ((rad/s)²/Hz)', type: 'log', exponentformat: 'power', showexponent: 'all', range: [yLo, yHi], autorange: false },
         shapes: [
           { type: 'rect', xref: 'x', yref: 'paper', x0: 0, x1: 80, y0: 0, y1: 1, fillcolor: 'rgba(42,121,193,.07)', line: { width: 0 } },
           { type: 'rect', xref: 'x', yref: 'paper', x0: 100, x1: 900, y0: 0, y1: 1, fillcolor: 'rgba(218,160,67,.055)', line: { width: 0 } }
         ],
         annotations: psdAnnotations,
-        margin: { l: 62, r: 12, t: 26, b: 42 }
+        margin: { l: 68, r: 12, t: 26, b: 42 }
       });
     } else {
       emptyPlot('result-psd-chart', 'No PSD data');
@@ -1018,8 +1056,8 @@
       return 20 * Math.log10(Math.max(mag, 1e-7));
     });
     plot('sandbox-response', [{ type: 'scatter', mode: 'lines', name: '|H(z)| (Notch + LPF110)', x: freq, y: response, line: { color: colors.blue, width: 2 } }], {
-      xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000] },
-      yaxis: { ...baseLayout.yaxis, title: 'Magnitude (dB)', range: [-70, 3] },
+      xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000], autorange: false, minallowed: 0, maxallowed: 1000 },
+      yaxis: { ...baseLayout.yaxis, title: 'Magnitude (dB)', range: [-70, 3], autorange: false },
       margin: { l: 55, r: 12, t: 12, b: 42 }
     });
     const viewN = 500;
@@ -1027,11 +1065,23 @@
       { type: 'scatter', mode: 'lines', name: 'Input', x: t.slice(0, viewN), y: input.slice(0, viewN), line: { color: colors.slate, width: 1 } },
       { type: 'scatter', mode: 'lines', name: 'Filtered', x: t.slice(0, viewN), y: output.slice(0, viewN), line: { color: colors.blue, width: 1.5 } }
     ], { xaxis: { ...baseLayout.xaxis, title: 'Time (s)' }, yaxis: { ...baseLayout.yaxis, title: 'Amplitude' }, margin: { l: 48, r: 8, t: 12, b: 38 } });
-    const p1 = dftPower(input, fs, 512), p2 = dftPower(output, fs, 512);
+    const p1 = dftPower(input, fs, 1001), p2 = dftPower(output, fs, 1001);
+    const sSafe = (arr) => arr.map(v => (v > 0 && Number.isFinite(v)) ? v : null);
+    const s1 = sSafe(p1.power), s2 = sSafe(p2.power);
+    let sMax = 0;
+    for (const v of [...s1, ...s2]) {
+      if (v !== null && v > sMax) sMax = v;
+    }
+    const sHi = sMax > 0 ? Math.ceil(Math.log10(sMax * 2)) : 0;
+    const sLo = sHi - 9;
     plot('sandbox-psd', [
-      { type: 'scatter', mode: 'lines', name: 'Input', x: p1.freq, y: p1.power, line: { color: colors.slate, width: 1 } },
-      { type: 'scatter', mode: 'lines', name: 'Filtered', x: p2.freq, y: p2.power, line: { color: colors.teal, width: 1.5 } }
-    ], { xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000] }, yaxis: { ...baseLayout.yaxis, title: 'Power', type: 'log' }, margin: { l: 48, r: 8, t: 12, b: 38 } });
+      { type: 'scatter', mode: 'lines', name: 'Input', x: p1.freq, y: s1, line: { color: colors.slate, width: 1 } },
+      { type: 'scatter', mode: 'lines', name: 'Filtered', x: p2.freq, y: s2, line: { color: colors.teal, width: 1.5 } }
+    ], {
+      xaxis: { ...baseLayout.xaxis, title: 'Frequency (Hz)', range: [0, 1000], autorange: false, minallowed: 0, maxallowed: 1000 },
+      yaxis: { ...baseLayout.yaxis, title: 'Power ((rad/s)²)', type: 'log', exponentformat: 'power', showexponent: 'all', range: [sLo, sHi], autorange: false },
+      margin: { l: 64, r: 8, t: 12, b: 38 }
+    });
   }
 
   function renderMath() {
