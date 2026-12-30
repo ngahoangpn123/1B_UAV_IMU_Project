@@ -41,7 +41,8 @@
       <button class="tab-button active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
       <button class="tab-button" role="tab" aria-selected="false" data-tab="baseline">Interface &amp; Metrics</button>
       <button class="tab-button" role="tab" aria-selected="false" data-tab="generator">Data Generator</button>
-      <button class="tab-button" role="tab" aria-selected="false" data-tab="algorithm">Algorithm (Stage 1 &amp; 2)</button>
+      <button class="tab-button" role="tab" aria-selected="false" data-tab="algorithm">Algorithm (Stage 1 &amp;
+        2)</button>
       <button class="tab-button" role="tab" aria-selected="false" data-tab="results">Evaluation &amp; Results</button>
       <button class="tab-button" role="tab" aria-selected="false" data-tab="docs">Documentation</button>
     </nav>
@@ -55,7 +56,8 @@
           <h1>Causal Vibration Suppression<br><span>for UAV–IMU Sensors</span></h1>
           <p class="hero-lead">Two-stage <strong>Hybrid RPM-Guided Dynamic Notch + Butterworth LPF</strong>
             preserving motion in <span class="mono">0–80 Hz</span>.</p>
-          <div class="hero-tags"><span>6-Axis IMU</span><span>4 Motors × 3 Harmonics</span><span>Causal DF1</span><span>2000 Hz</span></div>
+          <div class="hero-tags"><span>6-Axis IMU</span><span>4 Motors × 3 Harmonics</span><span>Causal
+              DF1</span><span>2000 Hz</span></div>
           <div class="hero-actions"><button class="button button-primary" data-go-tab="generator">Explore Data
               Generator</button><button class="button button-primary" data-go-tab="algorithm">Inspect
               Algorithm</button></div>
@@ -97,7 +99,8 @@
         <article class="info-card">
           <div class="card-icon icon-amber">τ</div>
           <h3>Phase-Delay Trade-off</h3>
-          <p>Preserve <span class="mono">0–80 Hz</span> motion with gyro delay <span class="mono">M2 ≤ 3.0 ms</span>.</p>
+          <p>Preserve <span class="mono">0–80 Hz</span> motion with gyro delay <span class="mono">M2 ≤ 3.0 ms</span>.
+          </p>
         </article>
       </div>
 
@@ -135,8 +138,7 @@
         </div>
       </div>
       <div class="panel pipeline-panel">
-        <svg class="pipeline-svg" viewBox="0 0 1080 190" role="img"
-          aria-label="End-to-end UAV-IMU pipeline">
+        <svg class="pipeline-svg" viewBox="0 0 1080 190" role="img" aria-label="End-to-end UAV-IMU pipeline">
           <defs>
             <marker id="arrowHead" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
               <path d="M0,0 L6,3 L0,6" fill="none" stroke="#8394aa" stroke-width="1.2" />
@@ -148,20 +150,18 @@
           </defs>
           <rect x="12" y="38" width="190" height="112" rx="13" fill="#f7f9fc" stroke="#d9e2ed" /><text x="107" y="68"
             text-anchor="middle" class="svg-kicker">DATA GENERATOR</text><text x="107" y="95" text-anchor="middle"
-            class="svg-title">6-DoF + Noise</text><text x="107" y="120" text-anchor="middle"
-            class="svg-code">none / mild / med / hard</text>
+            class="svg-title">6-DoF + Noise</text><text x="107" y="120" text-anchor="middle" class="svg-code">none /
+            mild / med / hard</text>
           <path d="M202 94 H260" stroke="#8394aa" stroke-width="2" marker-end="url(#arrowHead)" />
           <rect x="270" y="27" width="235" height="134" rx="15" fill="url(#filterFill)" stroke="#9ebde4" /><text x="387"
-            y="58" text-anchor="middle" class="svg-kicker">STAGE 1 (B3)</text><text x="387" y="88"
-            text-anchor="middle" class="svg-title">RPM Dynamic Notch</text><text x="387" y="113" text-anchor="middle"
-            class="svg-sub">12 DF1 · Q=30, H=3</text><text x="387" y="137" text-anchor="middle"
-            class="svg-code">Tan-bilinear · 6 Axes</text>
+            y="58" text-anchor="middle" class="svg-kicker">STAGE 1 (B3)</text><text x="387" y="88" text-anchor="middle"
+            class="svg-title">RPM Dynamic Notch</text><text x="387" y="113" text-anchor="middle" class="svg-sub">12 DF1
+            · Q=30, H=3</text><text x="387" y="137" text-anchor="middle" class="svg-code">Tan-bilinear · 6 Axes</text>
           <path d="M505 94 H565" stroke="#8394aa" stroke-width="2" marker-end="url(#arrowHead)" />
-          <rect x="575" y="27" width="235" height="134" rx="15" fill="#f5f8fd" stroke="#a6c1e4" /><text x="692"
-            y="58" text-anchor="middle" class="svg-kicker">STAGE 2 (HYBRID)</text><text x="692" y="88"
-            text-anchor="middle" class="svg-title">Butterworth LPF</text><text x="692" y="113" text-anchor="middle"
-            class="svg-sub">2nd-Order SOS · 110 Hz</text><text x="692" y="137" text-anchor="middle"
-            class="svg-code">gyro_filt · acc_filt</text>
+          <rect x="575" y="27" width="235" height="134" rx="15" fill="#f5f8fd" stroke="#a6c1e4" /><text x="692" y="58"
+            text-anchor="middle" class="svg-kicker">STAGE 2 (HYBRID)</text><text x="692" y="88" text-anchor="middle"
+            class="svg-title">Butterworth LPF</text><text x="692" y="113" text-anchor="middle" class="svg-sub">2nd-Order
+            SOS · 110 Hz</text><text x="692" y="137" text-anchor="middle" class="svg-code">gyro_filt · acc_filt</text>
           <path d="M810 94 H862" stroke="#8394aa" stroke-width="2" marker-end="url(#arrowHead)" />
           <rect x="872" y="38" width="195" height="112" rx="13" fill="#f3faf7" stroke="#b9ddcf" /><text x="969" y="68"
             text-anchor="middle" class="svg-kicker">EVALUATION</text><text x="969" y="95" text-anchor="middle"
@@ -173,7 +173,8 @@
         <div>
           <h2 class="identity-heading">TEAM</h2>
           <div class="panel identity-panel">
-            <div class="identity-row identity-row-members"><b>Phan Đăng Đức Quang (202414662)<br>Hoàng Thị Phương Nga (202414648)<br>Chu Nhật Quang (202414663)<br>Phạm Minh Đức (202512829)</b></div>
+            <div class="identity-row identity-row-members"><b>Phan Đăng Đức Quang <br>Hoàng Thị Phương Nga<br>Chu Nhật
+                Quang <br>Phạm Minh Đức </b></div>
           </div>
         </div>
         <div>
@@ -273,15 +274,18 @@
         </article>
         <article class="definition-card"><span class="metric-code">M1</span>
           <h3>Motion Accuracy</h3>
-          <div class="math-line">\(M_1 = \operatorname{RMS}(\text{LP80}(e) - \mu_e)\)</div><span class="good-direction">Minimize</span>
+          <div class="math-line">\(M_1 = \operatorname{RMS}(\text{LP80}(e) - \mu_e)\)</div><span
+            class="good-direction">Minimize</span>
         </article>
         <article class="definition-card"><span class="metric-code">M2</span>
           <h3>Phase Delay</h3>
-          <div class="math-line">\(M_2 = \arg\min_{\tau} \operatorname{RMS}(\cdot)\)</div><span class="good-direction">Gate: ≤ 3.0 ms</span>
+          <div class="math-line">\(M_2 = \arg\min_{\tau} \operatorname{RMS}(\cdot)\)</div><span
+            class="good-direction">Gate: ≤ 3.0 ms</span>
         </article>
         <article class="definition-card"><span class="metric-code">M3</span>
           <h3>Vibration Attenuation</h3>
-          <div class="math-line">\(M_3 = 10\log_{10}(P_{\text{filt}}/P_{\text{meas}})\)</div><span class="good-direction">≤ M3(B1)</span>
+          <div class="math-line">\(M_3 = 10\log_{10}(P_{\text{filt}}/P_{\text{meas}})\)</div><span
+            class="good-direction">≤ M3(B1)</span>
         </article>
       </div>
       <div class="two-column-grid">
@@ -295,7 +299,8 @@
         <div class="panel content-panel">
           <div class="eyebrow">ROBUSTNESS</div>
           <h3>Degraded RPM Protocol</h3>
-          <div class="formula-box">\(\text{rpm}_d[n]=\text{rpm}[n-d]\cdot(1+0.01\,w[n])\)<small>d = round(0.002 · fs), w[n] ~ N(0,1)</small></div>
+          <div class="formula-box">\(\text{rpm}_d[n]=\text{rpm}[n-d]\cdot(1+0.01\,w[n])\)<small>d = round(0.002 · fs),
+              w[n] ~ N(0,1)</small></div>
         </div>
       </div>
     </section>
@@ -312,13 +317,18 @@
         <div class="panel content-panel">
           <div class="eyebrow">STEP 1</div>
           <h3>Trajectory to Clean IMU</h3>
-          <div class="mini-flow"><span>C2 Trajectory</span><i>→</i><span>Controller</span><i>→</i><span>6-DoF RK4</span><i>→</i><span>true / RPM</span></div>
-          <p class="small-note"><span class="mono">m=0.8 kg</span> · <span class="mono">arm=0.12 m</span> · <span class="mono">f_hover=150 Hz</span> · <span class="mono">T/W=2.5</span> · <span class="mono">τ=0.02 s</span></p>
+          <div class="mini-flow"><span>C2 Trajectory</span><i>→</i><span>Controller</span><i>→</i><span>6-DoF
+              RK4</span><i>→</i><span>true / RPM</span></div>
+          <p class="small-note"><span class="mono">m=0.8 kg</span> · <span class="mono">arm=0.12 m</span> · <span
+              class="mono">f_hover=150 Hz</span> · <span class="mono">T/W=2.5</span> · <span class="mono">τ=0.02
+              s</span></p>
         </div>
         <div class="panel content-panel">
           <div class="eyebrow">STEP 2</div>
           <h3>Vibration &amp; Noise Model</h3>
-          <div class="formula-box">\(\text{meas}[n] = \text{true}[n] + \underbrace{\sum_{m=1}^{4}\sum_{k=1}^{3} A_k\,\text{amp}\left(\frac{\omega_m[n]}{\omega_{\text{hover}}}\right)^2\sin(k\phi_m[n]+\theta_{km}) + d_{\text{res}}[n]}_{\text{vib}[n]} + \text{noise}[n]\)</div>
+          <div class="formula-box">\(\text{meas}[n] = \text{true}[n] + \underbrace{\sum_{m=1}^{4}\sum_{k=1}^{3}
+            A_k\,\text{amp}\left(\frac{\omega_m[n]}{\omega_{\text{hover}}}\right)^2\sin(k\phi_m[n]+\theta_{km}) +
+            d_{\text{res}}[n]}_{\text{vib}[n]} + \text{noise}[n]\)</div>
         </div>
       </div>
 
@@ -353,7 +363,8 @@
                   <option value="3d">3D</option>
                   <option value="xy">X / Y</option>
                   <option value="xz">X / Z</option>
-                </select></label><label class="switch-control"><input type="checkbox" id="show-pref" checked><span>p_ref</span></label></div>
+                </select></label><label class="switch-control"><input type="checkbox" id="show-pref"
+                  checked><span>p_ref</span></label></div>
           </div>
           <div id="trajectory-chart" class="plot chart-lg"></div>
         </div>
@@ -508,7 +519,8 @@
         <article class="stage-card">
           <div class="eyebrow">STAGE 1</div>
           <h3>B3: RPM-Guided Dynamic Notch</h3>
-          <p>4 motors × 3 harmonics = 12 tan-bilinear <strong>Direct Form I</strong> notches (<span class="mono">Q = 30</span>) across 6 axes.</p>
+          <p>4 motors × 3 harmonics = 12 tan-bilinear <strong>Direct Form I</strong> notches (<span class="mono">Q =
+              30</span>) across 6 axes.</p>
           <div class="stage-out">COMMON: M1 = 0.0743 · Max M2 = 0.294 ms · M3 = −27.52 dB (4/4)</div>
         </article>
         <div class="stage-arrow" aria-hidden="true">→</div>
@@ -524,13 +536,15 @@
         <div class="panel content-panel">
           <div class="eyebrow">FREQUENCY MAPPING</div>
           <h3>Harmonic Center Frequency</h3>
-          <div class="formula-large">\[f_{k,m}[n] = k\cdot\frac{\omega_m[n]}{2\pi}, \qquad 0 &lt; f_{k,m}[n] &lt; \frac{f_s}{2}\]</div>
+          <div class="formula-large">\[f_{k,m}[n] = k\cdot\frac{\omega_m[n]}{2\pi}, \qquad 0 &lt; f_{k,m}[n] &lt;
+            \frac{f_s}{2}\]</div>
           <p class="small-note"><span class="mono">Q = 30</span> (~5 Hz bandwidth at 150 Hz).</p>
         </div>
         <div class="panel content-panel">
           <div class="eyebrow">EQUATIONS</div>
           <h3>Tan-Bilinear Notch (Direct Form I)</h3>
-          <div class="formula-large">\[g = \frac{1}{1 + \tan(\pi f_0 / (Q f_s))}, \quad b_1 = -2g\cos\!\left(\frac{2\pi f_0}{f_s}\right), \quad a_2 = 2g - 1\]</div>
+          <div class="formula-large">\[g = \frac{1}{1 + \tan(\pi f_0 / (Q f_s))}, \quad b_1 = -2g\cos\!\left(\frac{2\pi
+            f_0}{f_s}\right), \quad a_2 = 2g - 1\]</div>
           <div class="formula-large">\[y[n] = g\,(x[n]+x[n-2]) + b_1(x[n-1]-y[n-1]) - a_2 y[n-2]\]</div>
         </div>
       </div>
@@ -747,11 +761,16 @@
       <div class="panel table-panel">
         <div class="table-panel-bar">
           <div class="variant-tabs" role="tablist" aria-label="Metrics Table Variant Filter">
-            <button type="button" class="variant-tab active" role="tab" aria-selected="true" data-metrics-variant="all">All</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B0">B0</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B1">B1</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B3">B3</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="Hybrid">Hybrid</button>
+            <button type="button" class="variant-tab active" role="tab" aria-selected="true"
+              data-metrics-variant="all">All</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false"
+              data-metrics-variant="B0">B0</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false"
+              data-metrics-variant="B1">B1</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false"
+              data-metrics-variant="B3">B3</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false"
+              data-metrics-variant="Hybrid">Hybrid</button>
           </div>
           <div class="chart-controls">
             <label class="inline-control">View<select id="metrics-view">
@@ -799,11 +818,16 @@
       <div class="panel table-panel">
         <div class="table-panel-bar">
           <div class="variant-tabs" role="tablist" aria-label="Hybrid LPF Sweep Variant Filter">
-            <button type="button" class="variant-tab active" role="tab" aria-selected="true" data-cross-variant="all">All</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-cross-variant="B0">B0</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-cross-variant="B1">B1</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-cross-variant="B3">B3</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-cross-variant="Hybrid">Hybrid</button>
+            <button type="button" class="variant-tab active" role="tab" aria-selected="true"
+              data-cross-variant="all">All</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false"
+              data-cross-variant="B0">B0</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false"
+              data-cross-variant="B1">B1</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false"
+              data-cross-variant="B3">B3</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false"
+              data-cross-variant="Hybrid">Hybrid</button>
           </div>
           <label class="inline-control">Scope<select id="cross-lpf-scope">
               <option value="key">Key variants</option>
@@ -840,11 +864,13 @@
       <div class="two-column-grid">
         <div class="panel content-panel" id="nominal-summary-card">
           <h3>Nominal RPM</h3>
-          <p id="nominal-summary-text">Loading...</p><span class="pill pill-green" id="nominal-summary-pill">Checking...</span>
+          <p id="nominal-summary-text">Loading...</p><span class="pill pill-green"
+            id="nominal-summary-pill">Checking...</span>
         </div>
         <div class="panel content-panel" id="degraded-summary-card">
           <h3>Degraded RPM (2 ms + 1%)</h3>
-          <p id="degraded-summary-text">Loading...</p><span class="pill pill-amber" id="degraded-summary-pill">Checking...</span>
+          <p id="degraded-summary-text">Loading...</p><span class="pill pill-amber"
+            id="degraded-summary-pill">Checking...</span>
         </div>
       </div>
       <div class="download-row"><button class="button button-outline button-small" id="export-results-csv">↓ Export
@@ -866,7 +892,8 @@
             <p>6-DoF equations, harmonics, sensor noise.</p>
           </div>
         </a>
-        <a class="resource-card" href="./docs/ALGORITHM_Hybrid_Report_Completed.md" target="_blank"><span class="resource-icon">AL</span>
+        <a class="resource-card" href="./docs/ALGORITHM_Hybrid_Report_Completed.md" target="_blank"><span
+            class="resource-icon">AL</span>
           <div>
             <h3>Hybrid Algorithm Report</h3>
             <p>Stage 1 + Stage 2 design &amp; validation.</p>
@@ -878,8 +905,8 @@
             <p>NPZ contract, M0–M3 metrics, causality.</p>
           </div>
         </a>
-        <a class="resource-card" href="https://github.com/ngahoangpn123/1B_UAV_IMU_Project" target="_blank" rel="noopener"><span
-            class="resource-icon">GH</span>
+        <a class="resource-card" href="https://github.com/ngahoangpn123/1B_UAV_IMU_Project" target="_blank"
+          rel="noopener"><span class="resource-icon">GH</span>
           <div>
             <h3>GitHub Repository</h3>
             <p>Source code &amp; evaluation suite.</p>
@@ -913,8 +940,8 @@
           <h3>Commands</h3>
           <div class="step-list">
             <div class="step-item"><span>01</span>
-              <div><b>Install</b><code>pip install -r requirements.txt</code></div><button
-                class="copy-button" data-copy="pip install -r requirements.txt">Copy</button>
+              <div><b>Install</b><code>pip install -r requirements.txt</code></div><button class="copy-button"
+                data-copy="pip install -r requirements.txt">Copy</button>
             </div>
             <div class="step-item"><span>02</span>
               <div><b>Test</b><code>python -m unittest discover -s tests -p test_rpm_hybrid.py</code>
@@ -922,21 +949,23 @@
                 data-copy="python -m unittest discover -s tests -p test_rpm_hybrid.py">Copy</button>
             </div>
             <div class="step-item"><span>03</span>
-              <div><b>Generate Data</b><code>python -m src.data_generator.generate --config configs/traj/line.yaml<br>python -m src.data_generator.extensions.advanced.generate_advanced --suite configs/advanced/suite.yaml</code>
+              <div><b>Generate
+                  Data</b><code>python -m src.data_generator.generate --config configs/traj/line.yaml<br>python -m src.data_generator.extensions.advanced.generate_advanced --suite configs/advanced/suite.yaml</code>
               </div><button class="copy-button" data-copy="python -m src.data_generator.generate --config configs/traj/line.yaml
 python -m src.data_generator.extensions.advanced.generate_advanced --suite configs/advanced/suite.yaml">Copy</button>
             </div>
             <div class="step-item"><span>04</span>
-              <div><b>Run Filter</b><code>python -m src.algorithm.rpm_b3.core --data data/baseline --out submissions/1B-b3 --config artifacts/rpm_b3/common_q_comparison/provisional_config.json<br>python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json<br>python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B-degraded --config configs/algorithm/hybrid_rpm.json --method Hybrid_degraded</code>
+              <div><b>Run
+                  Filter</b><code>python -m src.algorithm.rpm_b3.core --data data/baseline --out submissions/1B-b3 --config artifacts/rpm_b3/common_q_comparison/provisional_config.json<br>python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json<br>python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B-degraded --config configs/algorithm/hybrid_rpm.json --method Hybrid_degraded</code>
               </div><button class="copy-button"
                 data-copy="python -m src.algorithm.rpm_b3.core --data data/baseline --out submissions/1B-b3 --config artifacts/rpm_b3/common_q_comparison/provisional_config.json
 python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B --config configs/algorithm/hybrid_rpm.json
 python -m src.algorithm.rpm_b3.hybrid --data data/baseline --out submissions/1B-degraded --config configs/algorithm/hybrid_rpm.json --method Hybrid_degraded">Copy</button>
             </div>
             <div class="step-item"><span>05</span>
-              <div><b>Export &amp; Serve</b><code>python tools/export_static_assets.py --copy-downloads<br>python -m http.server 8000</code>
-              </div><button class="copy-button"
-                data-copy="python tools/export_static_assets.py --copy-downloads
+              <div><b>Export &amp;
+                  Serve</b><code>python tools/export_static_assets.py --copy-downloads<br>python -m http.server 8000</code>
+              </div><button class="copy-button" data-copy="python tools/export_static_assets.py --copy-downloads
 python -m http.server 8000">Copy</button>
             </div>
           </div>
