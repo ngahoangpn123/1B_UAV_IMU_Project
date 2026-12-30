@@ -857,36 +857,106 @@
   }
 
   function renderMetricsTable() {
+    const view = el('metrics-view')?.value || 'detail';
     const suite = el('metrics-suite')?.value || 'all';
     const sensor = el('metrics-sensor')?.value || 'gyro';
     const variant = metricsVariant;
     const rows = allEvalRows(suite).filter(r =>
       (suite === 'all' || r.suite === suite) &&
       String(r.sensor).toLowerCase() === sensor &&
-      matchesVariant(r.method || r.variant, variant)
+      matchesVariant(r.variant || r.method, variant)
     );
-    const out = el('results-metrics-table')?.querySelector('tbody');
-    if (out) {
-      el('results-table-subtitle').textContent = variant === 'all' ? `${rows.length} rows` : `${rows.length} rows · Variant: ${variant}`;
-      out.innerHTML = rows.map(r => {
-        const m = r.method || r.variant || '';
-        const isDeg = m.toLowerCase().includes('degraded');
-        const elig = r.eligible || (sensor === 'acc' ? 'report' : '—');
-        const gatePill = elig === 'yes' ? '<span class="pill pill-green">PASS</span>'
-          : elig === 'no' ? '<span class="pill pill-red">FAIL</span>'
-          : `<span class="pill pill-neutral">${escapeHtml(elig)}</span>`;
+    const table = el('results-metrics-table');
+    const thead = table?.querySelector('thead');
+    const out = table?.querySelector('tbody');
+    if (!out || !thead) return;
+
+    if (view === 'summary') {
+      thead.innerHTML = '<tr><th>Suite</th><th>Method</th><th>Sensor</th><th>Passed</th><th>Mean M0</th><th>Mean M1</th><th>Max M2 (ms)</th><th>Mean M3 (dB)</th></tr>';
+      const methodOrder = ['B0', 'B1', 'B3', 'B3_degraded', 'B3_Q10', 'B3_Q20', 'B3_Q30', 'Hybrid', 'Hybrid_degraded'];
+      const sortMethods = list => list.sort((a, b) => {
+        const ia = methodOrder.indexOf(a), ib = methodOrder.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
+      });
+      const meanOf = (arr, key) => {
+        const vals = arr.map(r => r[key]).filter(v => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+        return vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
+      };
+      const maxOf = (arr, key) => {
+        const vals = arr.map(r => r[key]).filter(v => v !== null && v !== undefined && Number.isFinite(Number(v))).map(Number);
+        return vals.length ? Math.max(...vals) : null;
+      };
+      const summarizeGroup = (scopeLabel, items) => {
+        const methods = sortMethods([...new Set(items.map(r => r.variant || r.method || ''))]);
+        return methods.map(m => {
+          const sub = items.filter(r => (r.variant || r.method || '') === m);
+          const n = sub.length;
+          const passed = sub.filter(r => r.eligible === 'yes').length;
+          return {
+            scope: scopeLabel,
+            method: m,
+            sensor,
+            n,
+            passed,
+            m0: meanOf(sub, 'M0'),
+            m1: meanOf(sub, 'M1'),
+            m2Max: maxOf(sub, 'M2_ms'),
+            m3: meanOf(sub, 'M3_db')
+          };
+        });
+      };
+      const summaryRows = [];
+      if (suite === 'all') {
+        summaryRows.push(...summarizeGroup('ALL', rows));
+        for (const sName of ['common', 'stress', 'advanced']) {
+          const sItems = rows.filter(r => r.suite === sName);
+          if (sItems.length) summaryRows.push(...summarizeGroup(sName === 'advanced' ? 'advanced19' : sName, sItems));
+        }
+      } else {
+        summaryRows.push(...summarizeGroup(suite === 'advanced' ? 'advanced19' : suite, rows));
+      }
+      el('results-table-subtitle').textContent = variant === 'all'
+        ? `${summaryRows.length} summary rows`
+        : `${summaryRows.length} summary rows · Variant: ${variant}`;
+      out.innerHTML = summaryRows.map(r => {
+        const isDeg = r.method.toLowerCase().includes('degraded');
+        const passCell = sensor === 'acc'
+          ? `<span class="pill pill-neutral">report (${r.n})</span>`
+          : `<span class="pill ${r.passed === r.n ? 'pill-green' : 'pill-red'}">${r.passed}/${r.n}</span>`;
         return `<tr>
-          <td>${escapeHtml(r.dataset)}</td>
-          <td>${escapeHtml(m)} ${isDeg ? '<span class="pill pill-amber">ROBUSTNESS</span>' : ''}</td>
+          <td>${escapeHtml(r.scope)}</td>
+          <td>${escapeHtml(r.method)} ${isDeg ? '<span class="pill pill-amber">ROBUSTNESS</span>' : ''}</td>
           <td>${escapeHtml(r.sensor)}</td>
-          <td>${safeNumber(r.M0, 6)}</td>
-          <td>${safeNumber(r.M1, 4)}</td>
-          <td>${r.M2_ms === null || r.M2_ms === undefined ? '<span class="pill pill-neutral">n/a</span>' : safeNumber(r.M2_ms, 2)}</td>
-          <td>${safeNumber(r.M3_db, 2)}</td>
-          <td>${gatePill}</td>
+          <td>${passCell}</td>
+          <td>${safeNumber(r.m0, 5)}</td>
+          <td>${safeNumber(r.m1, 4)}</td>
+          <td>${r.m2Max === null ? '<span class="pill pill-neutral">n/a</span>' : safeNumber(r.m2Max, 3)}</td>
+          <td>${safeNumber(r.m3, 2)}</td>
         </tr>`;
       }).join('') || '<tr><td colspan="8">No evaluation metrics available.</td></tr>';
+      return;
     }
+
+    thead.innerHTML = '<tr><th>Dataset</th><th>Method</th><th>Sensor</th><th>M0</th><th>M1</th><th>M2 (ms)</th><th>M3 (dB)</th><th>Gate</th></tr>';
+    el('results-table-subtitle').textContent = variant === 'all' ? `${rows.length} rows` : `${rows.length} rows · Variant: ${variant}`;
+    out.innerHTML = rows.map(r => {
+      const m = r.variant || r.method || '';
+      const isDeg = m.toLowerCase().includes('degraded');
+      const elig = r.eligible || (sensor === 'acc' ? 'report' : '—');
+      const gatePill = elig === 'yes' ? '<span class="pill pill-green">PASS</span>'
+        : elig === 'no' ? '<span class="pill pill-red">FAIL</span>'
+        : `<span class="pill pill-neutral">${escapeHtml(elig)}</span>`;
+      return `<tr>
+        <td>${escapeHtml(r.dataset)}</td>
+        <td>${escapeHtml(m)} ${isDeg ? '<span class="pill pill-amber">ROBUSTNESS</span>' : ''}</td>
+        <td>${escapeHtml(r.sensor)}</td>
+        <td>${safeNumber(r.M0, 6)}</td>
+        <td>${safeNumber(r.M1, 4)}</td>
+        <td>${r.M2_ms === null || r.M2_ms === undefined ? '<span class="pill pill-neutral">n/a</span>' : safeNumber(r.M2_ms, 2)}</td>
+        <td>${safeNumber(r.M3_db, 2)}</td>
+        <td>${gatePill}</td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="8">No evaluation metrics available.</td></tr>';
   }
 
   function renderNominalDegradedSummary() {
@@ -1188,7 +1258,7 @@
       });
       renderMetricsTable();
     }));
-    ['metrics-suite', 'metrics-sensor'].forEach(id => el(id)?.addEventListener('change', renderMetricsTable));
+    ['metrics-view', 'metrics-suite', 'metrics-sensor'].forEach(id => el(id)?.addEventListener('change', renderMetricsTable));
     el('selected-dataset').addEventListener('change', e => selectDataset(e.target.value));
     ['fig1-dataset', 'fig1-variant', 'results-axis'].forEach(id => el(id)?.addEventListener('change', renderFig1));
     ['fig2-dataset', 'fig2-variant'].forEach(id => el(id)?.addEventListener('change', renderFig2));

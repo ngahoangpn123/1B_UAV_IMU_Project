@@ -741,7 +741,59 @@
 
       <div class="section-heading">
         <div>
-          <h2>TEST SUMMARY</h2>
+          <h2>Metrics Table (M0–M3)</h2>
+        </div><span class="muted-label" id="results-table-subtitle"></span>
+      </div>
+      <div class="panel table-panel">
+        <div class="table-panel-bar">
+          <div class="variant-tabs" role="tablist" aria-label="Metrics Table Variant Filter">
+            <button type="button" class="variant-tab active" role="tab" aria-selected="true" data-metrics-variant="all">All</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B0">B0</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B1">B1</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B3">B3</button>
+            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="Hybrid">Hybrid</button>
+          </div>
+          <div class="chart-controls">
+            <label class="inline-control">View<select id="metrics-view">
+                <option value="detail">Detail</option>
+                <option value="summary">Summary</option>
+              </select></label>
+            <label class="inline-control">Suite<select id="metrics-suite">
+                <option value="all">All Suites</option>
+                <option value="common">common (4)</option>
+                <option value="stress">stress (8)</option>
+                <option value="advanced">advanced19 (19)</option>
+                <option value="rpm_b3_common_q">rpm_b3 Q=10/20/30</option>
+                <option value="rpm_b3_hybrid_test">rpm_b3 5-Case Test</option>
+              </select></label>
+            <label class="inline-control">Sensor<select id="metrics-sensor">
+                <option value="gyro">Gyroscope</option>
+                <option value="acc">Accelerometer</option>
+              </select></label>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="results-metrics-table">
+            <thead>
+              <tr>
+                <th>Dataset</th>
+                <th>Method</th>
+                <th>Sensor</th>
+                <th>M0</th>
+                <th>M1</th>
+                <th>M2 (ms)</th>
+                <th>M3 (dB)</th>
+                <th>Gate</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <h2>CROSS-TEST SUMMARY</h2>
         </div>
       </div>
       <div class="panel table-panel">
@@ -773,54 +825,6 @@
                 <th>Mean M1</th>
                 <th>Max M2 (ms)</th>
                 <th>Mean M3 (dB)</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="section-heading">
-        <div>
-          <h2>Metrics Table (M0–M3)</h2>
-        </div><span class="muted-label" id="results-table-subtitle"></span>
-      </div>
-      <div class="panel table-panel">
-        <div class="table-panel-bar">
-          <div class="variant-tabs" role="tablist" aria-label="Metrics Table Variant Filter">
-            <button type="button" class="variant-tab active" role="tab" aria-selected="true" data-metrics-variant="all">All</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B0">B0</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B1">B1</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="B3">B3</button>
-            <button type="button" class="variant-tab" role="tab" aria-selected="false" data-metrics-variant="Hybrid">Hybrid</button>
-          </div>
-          <div class="chart-controls">
-            <label class="inline-control">Suite<select id="metrics-suite">
-                <option value="all">All Suites</option>
-                <option value="common">common (4)</option>
-                <option value="stress">stress (8)</option>
-                <option value="advanced">advanced19 (19)</option>
-                <option value="rpm_b3_common_q">rpm_b3 Q=10/20/30</option>
-                <option value="rpm_b3_hybrid_test">rpm_b3 5-Case Test</option>
-              </select></label>
-            <label class="inline-control">Sensor<select id="metrics-sensor">
-                <option value="gyro">Gyroscope</option>
-                <option value="acc">Accelerometer</option>
-              </select></label>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table" id="results-metrics-table">
-            <thead>
-              <tr>
-                <th>Dataset</th>
-                <th>Method</th>
-                <th>Sensor</th>
-                <th>M0</th>
-                <th>M1</th>
-                <th>M2 (ms)</th>
-                <th>M3 (dB)</th>
-                <th>Gate</th>
               </tr>
             </thead>
             <tbody></tbody>
